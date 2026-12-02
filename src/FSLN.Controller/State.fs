@@ -119,8 +119,8 @@ type State =
                     | ';' when alt ->
                         this.CommandBuffer.AddKey(ConsoleKeyInfo(':', ConsoleKey.OemComma, false, false, false))
                     | _ when this.CommandBuffer.ToString() <> "" -> this.CommandBuffer.AddKey(key)
-                    | 'h' when alt -> current_view.FocusedPane <- LeftPane
-                    | 'l' when alt ->
+                    | 'h' when alt && current_view.Right.IsSome -> current_view.FocusedPane <- LeftPane
+                    | 'l' when alt && current_view.Right.IsSome ->
                         current_view.FocusedPane <- if current_view.Right.IsSome then RightPane else LeftPane
                     | _ -> current_view.Focused.SendKey(key)
 
