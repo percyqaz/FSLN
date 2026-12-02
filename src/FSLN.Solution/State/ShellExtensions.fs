@@ -12,6 +12,7 @@ type private ShellExtensions =
     static member ApplySubstitutions(state: State, command: string) : string =
         command
             .Replace("$$", '\uFFFD'.ToString())
+            .Replace("$ROOT", state.Workspace.RootPath)
             .Replace("$SOLUTION", state.Mode.Solution.FullPath)
             .Replace(
                 "$GITPATH",
