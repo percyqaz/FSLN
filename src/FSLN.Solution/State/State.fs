@@ -12,6 +12,7 @@ type State =
     {
         mutable Running: bool
         Workspace: Workspace
+        PipeClient: PipeClient option
         mutable GitStatus: GitStatus option
         mutable Expanded: Set<string>
         mutable Mode: Mode
@@ -60,6 +61,10 @@ type State =
         {
             Running = true
             Workspace = workspace
+            PipeClient =
+                match PipeClient.TryConnect("fsln") with
+                | Ok client -> Some client
+                | Error _ -> None
             GitStatus = GitStatus.Fetch(workspace.RootPath)
             Expanded = Set.empty
             Mode = Mode.Normal({ Solution = solution; Selected = Selection.Solution(solution) })

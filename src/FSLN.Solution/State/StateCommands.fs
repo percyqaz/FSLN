@@ -71,7 +71,11 @@ type StateCommands =
             | Selection.Solution sln -> Path.GetExtension(sln.FullPath).ToLower()
 
         let editor = state.Editors.Get(filetype)
-        if editor.Contains(" $") then state.DispatchShell(editor) else state.DispatchShell(editor + " $")
+        let cmd = if editor.Contains(" $") then editor else editor + " $"
+
+        match state.PipeClient with
+        | Some client -> client.SendMessage("aside {" + state.ApplySubstitutions(cmd) + "}")
+        | None -> state.DispatchShell(cmd)
 
     [<Extension>]
     static member Echo(state: State, args: string) : unit = state.StatusLine <- args
@@ -167,6 +171,24 @@ type StateCommands =
         | _ -> state.StatusLine <- "Files cannot be moved in this mode."
 
     [<Extension>]
+    static member Show(state: State, args: string) : unit =
+        match state.PipeClient with
+        | Some client -> client.SendMessage("show " + args)
+        | None -> state.StatusLine <- "Not running inside of controller."
+
+    [<Extension>]
+    static member Atop(state: State, args: string) : unit =
+        match state.PipeClient with
+        | Some client -> client.SendMessage("atop " + args)
+        | None -> state.StatusLine <- "Not running inside of controller."
+
+    [<Extension>]
+    static member Aside(state: State, args: string) : unit =
+        match state.PipeClient with
+        | Some client -> client.SendMessage("aside " + args)
+        | None -> state.StatusLine <- "Not running inside of controller."
+
+    [<Extension>]
     static member DispatchCommand(state: State, command: string) : unit =
         if command.StartsWith('!') then
             state.DispatchShell(command.Substring(1))
@@ -199,6 +221,9 @@ type StateCommands =
         | "editor" when args <> "" -> state.SetEditor(args)
         | "echo" -> state.Echo(state.ApplySubstitutions(args))
         | "edit" -> state.Edit()
+        | "show" -> state.Show(state.ApplySubstitutions(args))
+        | "atop" -> state.Atop(state.ApplySubstitutions(args))
+        | "aside" -> state.Aside(state.ApplySubstitutions(args))
         | _ -> ()
 
     [<Extension>]
