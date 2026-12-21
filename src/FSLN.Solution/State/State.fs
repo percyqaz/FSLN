@@ -62,7 +62,7 @@ type State =
             Running = true
             Workspace = workspace
             PipeClient =
-                match PipeClient.TryConnect("fsln") with
+                match PipeClient.TryConnectFromEnvironment() with
                 | Ok client -> Some client
                 | Error _ -> None
             GitStatus = GitStatus.Fetch(workspace.RootPath)

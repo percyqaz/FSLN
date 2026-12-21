@@ -4,6 +4,7 @@
 - Run `defacto format` to auto-format all code before submitting for review
 
 # Style
+- Do not write XML-style comments describing functions or members. Comments of intent are never necessary, and comments in code may only be used in rare situations where it clarifies what something is doing because the code itself is unintuitive.
 - F# local variables and non-member functions should be `snake_case`
 - F# members should be PascalCase
 - F# members must not **ever** use curried arguments and must have type annotations on arguments and return value

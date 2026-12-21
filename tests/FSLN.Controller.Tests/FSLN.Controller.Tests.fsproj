@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="Config\ConfigTests.fs" />
+    <Compile Include="PipeCommandServerTests.fs" />
   </ItemGroup>
 
 </Project>

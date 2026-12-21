@@ -6,6 +6,8 @@ open System.IO.Pipes
 open System.Text
 
 type PipeClient private (pipe: NamedPipeClientStream, writer: StreamWriter) =
+    static member val PipeNameVariable: string = "FSLN_PIPE"
+
     member this.SendMessage(message: string) : unit =
         if message.Contains('\r') || message.Contains('\n') then
             failwith "Message cannot contain CR or LF"
@@ -41,6 +43,12 @@ type PipeClient private (pipe: NamedPipeClientStream, writer: StreamWriter) =
         with error ->
             pipe.Dispose()
             Error(error.Message)
+
+    static member TryConnectFromEnvironment() : Result<PipeClient, string> =
+        match Environment.GetEnvironmentVariable(PipeClient.PipeNameVariable) with
+        | null
+        | "" -> Error "Not running inside of controller."
+        | name -> PipeClient.TryConnect(name)
 
     interface IDisposable with
         member _.Dispose() : unit =

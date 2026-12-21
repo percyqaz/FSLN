@@ -1,4 +1,6 @@
+open System
 open FSLN.Controller
+open FSLN.Shared
 
 [<EntryPoint>]
 let main (args: string array) : int =
@@ -8,7 +10,9 @@ let main (args: string array) : int =
         1
     | Ok state ->
 
-    let server = PipeCommandServer("fsln")
+    let pipe_name = sprintf "fsln-%d" Environment.ProcessId
+    Environment.SetEnvironmentVariable(PipeClient.PipeNameVariable, pipe_name)
+    let server = PipeCommandServer(pipe_name)
     let starting_view = if args.Length > 0 then args.[0].ToLower() else "main"
 
     let main_async =

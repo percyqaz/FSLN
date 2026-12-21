@@ -77,7 +77,6 @@ type PipeCommandServer(name: string) =
                     let reader_task = this.HandleClientAsync(id, pipe, token)
                     reader_tasks.[id] <- reader_task
 
-                    // Remove completed tasks from the tracking dictionary.
                     reader_task.ContinueWith(
                         (fun (_: Task) -> reader_tasks.TryRemove(id) |> ignore),
                         TaskScheduler.Default
@@ -91,7 +90,6 @@ type PipeCommandServer(name: string) =
                     pipe.Dispose()
         }
 
-    /// Start listening. Returns once the accept loop has been started.
     member this.StartAsync() : Task =
         lock
             this
@@ -104,7 +102,6 @@ type PipeCommandServer(name: string) =
                     Task.CompletedTask
             )
 
-    /// Stop accepting connections, close active pipes, and wait for tasks to end.
     member this.StopAsync() : Task =
         task {
             let state =

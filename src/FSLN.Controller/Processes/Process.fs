@@ -45,6 +45,10 @@ and Process =
             env.["TERM"] <- "xterm-256color"
             env.["COLORTERM"] <- "truecolor"
 
+            match Environment.GetEnvironmentVariable(FSLN.Shared.PipeClient.PipeNameVariable) with
+            | null -> ()
+            | pipe_name -> env.[FSLN.Shared.PipeClient.PipeNameVariable] <- pipe_name
+
             PtyOptions(
                 Name = "FSLN.Controller",
                 App = app,
