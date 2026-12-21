@@ -74,23 +74,34 @@ type GitStatus =
             | "branch.ab" -> branch_ab <- Some(int(line.[2].Substring(1)), int(line.[3].Substring(1)))
             | _ -> ()
 
-        let inline parse_file (line: string array) : unit =
-            let index = GitStatusType.FromChar(line.[1].[0])
-            let working_tree = GitStatusType.FromChar(line.[1].[1])
-            let file = line.[8]
-            files <- files.Add(root_path + "/" + file, { Index = index; WorkingTree = working_tree })
-
-        let inline parse_line (line: string array) : unit =
-            match line.[0] with
-            | "#" -> parse_header(line)
-            | "1" -> parse_file(line)
-            | _ -> ()
+        let add_file (path: string) (status: GitFileStatus) : unit =
+            files <- files.Add(root_path + "/" + path, status)
 
         let lines = raw.Split('\u0000')
 
         for line in lines do
-            let line_parts = line.Split(' ')
-            parse_line(line_parts)
+            if line.StartsWith("# ") then
+                parse_header(line.Split(' '))
+            elif line.StartsWith("1 ") then
+                let parts = line.Split(' ', 9)
+
+                if parts.Length = 9 then
+                    let xy = parts.[1]
+
+                    add_file
+                        parts.[8]
+                        { Index = GitStatusType.FromChar(xy.[0]); WorkingTree = GitStatusType.FromChar(xy.[1]) }
+            elif line.StartsWith("u ") then
+                let parts = line.Split(' ', 11)
+
+                if parts.Length = 11 then
+                    let xy = parts.[1]
+
+                    add_file
+                        parts.[10]
+                        { Index = GitStatusType.FromChar(xy.[0]); WorkingTree = GitStatusType.FromChar(xy.[1]) }
+            elif line.StartsWith("? ") then
+                add_file (line.Substring(2)) { Index = Unchanged; WorkingTree = Untracked }
 
         {
             RootPath = root_path
@@ -115,16 +126,19 @@ type GitStatus =
         match walk_tree_specific_folder(".git") with
         | None -> None
         | Some path_to_repo ->
+            try
+                let start_info =
+                    ProcessStartInfo(
+                        "git",
+                        "status --ignore-submodules --no-renames --untracked-files=all --porcelain=v2 -z -b",
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        WorkingDirectory = current_directory
+                    )
 
-            let start_info =
-                ProcessStartInfo(
-                    "git",
-                    "status --ignore-submodules --no-renames --porcelain=v2 -z -b",
-                    RedirectStandardOutput = true,
-                    WorkingDirectory = current_directory
-                )
-
-            let proc = Process.Start(start_info)
-            let output = proc.StandardOutput.ReadToEnd()
-            proc.WaitForExit()
-            if proc.ExitCode = 0 then Some(GitStatus.Parse(output, path_to_repo.Replace('\\', '/'))) else None
+                use proc = Process.Start(start_info)
+                let output = proc.StandardOutput.ReadToEnd()
+                proc.WaitForExit()
+                if proc.ExitCode = 0 then Some(GitStatus.Parse(output, path_to_repo.Replace('\\', '/'))) else None
+            with _ ->
+                None

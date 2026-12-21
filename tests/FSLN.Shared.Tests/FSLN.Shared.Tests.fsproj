@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="PipeClientTests.fs" />
+    <Compile Include="GitStatusTests.fs" />
   </ItemGroup>
 
 </Project>
