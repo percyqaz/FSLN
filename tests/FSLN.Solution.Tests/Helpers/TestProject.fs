@@ -53,6 +53,33 @@ module TestProject =
 
         fsproj_path
 
+    let write_fsproj_raw (dir: string) (item_groups_xml: string) (files_to_create: string list) : string =
+        let fsproj_path = System.IO.Path.Combine(dir, "Test.fsproj")
+
+        let contents =
+            $"""<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+{item_groups_xml}
+</Project>
+"""
+
+        System.IO.File.WriteAllText(fsproj_path, contents)
+
+        for include_path in files_to_create do
+            let file_path =
+                System.IO.Path.Combine(dir, include_path.Replace('\\', System.IO.Path.DirectorySeparatorChar))
+
+            let parent_dir = System.IO.Path.GetDirectoryName(file_path)
+
+            if not(String.IsNullOrEmpty(parent_dir)) then
+                System.IO.Directory.CreateDirectory(parent_dir) |> ignore
+
+            System.IO.File.WriteAllText(file_path, "")
+
+        fsproj_path
+
     let read_includes (fsproj_path: string) : string list =
         XDocument.Load(fsproj_path).Descendants()
         |> Seq.filter(fun element ->
@@ -65,6 +92,26 @@ module TestProject =
             if isNull attribute then None else Some attribute.Value
         )
         |> List.ofSeq
+
+    let read_all_includes (fsproj_path: string) : string list =
+        XDocument.Load(fsproj_path).Descendants()
+        |> Seq.filter(fun element -> not(isNull element.Parent) && element.Parent.Name.LocalName = "ItemGroup")
+        |> Seq.choose(fun element ->
+            let attribute = element.Attribute(XName.Get("Include"))
+            if isNull attribute then None else Some attribute.Value
+        )
+        |> List.ofSeq
+
+    let read_item_kind (fsproj_path: string) (include_value: string) : string =
+        XDocument.Load(fsproj_path).Descendants()
+        |> Seq.tryFind(fun element ->
+            not(isNull element.Parent)
+            && element.Parent.Name.LocalName = "ItemGroup"
+            && let attribute = element.Attribute(XName.Get("Include")) in
+               not(isNull attribute) && attribute.Value = include_value
+        )
+        |> Option.map(fun element -> element.Name.LocalName)
+        |> Option.defaultWith(fun () -> failwith $"Item not found: {include_value}")
 
     let child_names (children: ResizeArray<FileTreeEntry>) : string list =
         children

@@ -31,11 +31,17 @@ let entry_point (config: string seq, workspace: Workspace) : unit =
 
         match input_thread.TryReadKey(2000) with
         | true, input ->
-            state.AddKey(input)
-            state.CommandBuffer.Dispatch(state.DispatchMessage, state.Keymap)
+            try
+                state.AddKey(input)
+                state.CommandBuffer.Dispatch(state.DispatchMessage, state.Keymap)
+            with error ->
+                state.StatusLine <- sprintf "Error: %s (try :reload)" error.Message
         | false, _ ->
-            state.ReloadGit()
-            state.AutoReload()
+            try
+                state.ReloadGit()
+                state.AutoReload()
+            with error ->
+                state.StatusLine <- sprintf "Error: %s (try :reload)" error.Message
 
     Console.Write(AnsiCodes.LeaveSecondScreen)
 

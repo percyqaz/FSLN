@@ -46,30 +46,34 @@ type FileTreeFileOperations =
 
         | [] -> Error "empty parts passed!"
 
-    static let rec find_lowest_neighbor (parent: Parent) : FileTreeFile =
+    static let rec find_lowest_neighbor (parent: Parent) : FileTreeFile option =
         let children = parent.Children
 
         if children.Count = 0 then
             match parent with
-            | Parent.Project _ -> failwith "impossible"
+            | Parent.Project _ -> None
             | Parent.Folder folder -> find_lowest_neighbor(folder.Parent)
         else
             let last_child = children.[children.Count - 1]
 
             match last_child with
-            | FileTreeEntry.File file -> file
+            | FileTreeEntry.File file -> Some file
             | FileTreeEntry.Folder folder -> find_lowest_neighbor(Parent.Folder(folder))
 
     static let insert_after_neighbor
-        (project: ProjectFileTree, relative_path: string, neighbor: FileTreeFile)
+        (project: ProjectFileTree, relative_path: string, neighbor: FileTreeFile option)
         : ProjectItemElement option =
         match project.Guts with
         | FileSystem _ -> None
         | FSharp fs ->
             let added_item = fs.RootElement.AddItem("Compile", relative_path)
-            let parent = added_item.Parent
-            parent.RemoveChild(added_item)
-            parent.InsertAfterChild(added_item, neighbor.ProjectItemElement.Value)
+
+            match neighbor with
+            | Some { ProjectItemElement = Some neighbor_element } ->
+                added_item.Parent.RemoveChild(added_item)
+                neighbor_element.Parent.InsertAfterChild(added_item, neighbor_element)
+            | _ -> ()
+
             Some added_item
 
     static let rec connect_to_tree (parent: Parent, item: FileTreeEntry) : unit =
@@ -79,7 +83,7 @@ type FileTreeFileOperations =
 
         if parent_needs_connecting then
             match parent with
-            | Parent.Project _ -> assert false
+            | Parent.Project _ -> ()
             | Parent.Folder folder -> connect_to_tree(folder.Parent, Folder folder)
 
     static let rec remove_from_tree (parent: Parent, item: FileTreeEntry) : unit =
@@ -89,7 +93,7 @@ type FileTreeFileOperations =
 
         if parent_needs_removing then
             match parent with
-            | Parent.Project _ -> assert false
+            | Parent.Project _ -> ()
             | Parent.Folder folder -> remove_from_tree(folder.Parent, Folder folder)
 
     [<Extension>]
@@ -161,7 +165,7 @@ type FileTreeFileOperations =
                     .Replace('/', '\\')
 
             let insertion_neighbor =
-                if new_parent = file.Parent then file else find_lowest_neighbor(new_parent)
+                if new_parent = file.Parent then Some file else find_lowest_neighbor(new_parent)
 
             let new_project_item =
                 insert_after_neighbor(project, moved_item_relative_path, insertion_neighbor)

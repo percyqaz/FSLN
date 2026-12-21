@@ -17,9 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="Workspace\TestProject.fs" />
+    <Compile Include="Helpers\TestProject.fs" />
     <Compile Include="Workspace\OrderFileTests.fs" />
     <Compile Include="Workspace\FSharpProjectTests.fs" />
+    <Compile Include="Tree\FileTreeReorderOperationsTests.fs" />
+    <Compile Include="Tree\FileTreeFileOperationsTests.fs" />
   </ItemGroup>
 
 </Project>

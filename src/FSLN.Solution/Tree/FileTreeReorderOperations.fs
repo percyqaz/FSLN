@@ -18,7 +18,7 @@ type FileTreeReorderOperations =
         let parent = first_above_file.Parent
 
         for file in below |> Seq.map _.ProjectItemElement.Value do
-            parent.RemoveChild(file)
+            file.Parent.RemoveChild(file)
             parent.InsertBeforeChild(file, first_above_file)
 
     static let swap_file_system_order (ordering: OrderFile, above: FileTreeEntry, below: FileTreeEntry) : unit =
