@@ -26,13 +26,7 @@ type private ShellExtensions =
 
     [<Extension>]
     static member DispatchShell(state: State, command: string) : unit =
-        let shell, args =
-            if OperatingSystem.IsWindows() then
-                "cmd.exe", "/c " + state.ApplySubstitutions(command)
-            else
-                "/bin/sh", "-c \"" + state.ApplySubstitutions(command) + "\""
-
-        let start_info = ProcessStartInfo(shell, args)
+        let start_info = ShellCommand.CreateStartInfo(state.ApplySubstitutions(command))
 
         Console.Write(
             AnsiCodes.LeaveSecondScreen + AnsiCodes.SaveScreen + AnsiCodes.ClearScreen + AnsiCodes.CursorToOrigin

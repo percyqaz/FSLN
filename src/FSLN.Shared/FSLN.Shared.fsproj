@@ -15,6 +15,7 @@
         <Compile Include="CommandBuffer.fs" />
         <Compile Include="TextBuffer.fs" />
         <Compile Include="ConfigFile.fs" />
+        <Compile Include="ShellCommand.fs" />
     </ItemGroup>
 
 </Project>
