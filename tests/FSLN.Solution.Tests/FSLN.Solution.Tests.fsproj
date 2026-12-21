@@ -13,11 +13,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FSLN.Controller\FSLN.Controller.fsproj" />
+    <ProjectReference Include="..\..\src\FSLN.Solution\FSLN.Solution.fsproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="Config\ConfigTests.fs" />
+    <Compile Include="Workspace\TestProject.fs" />
+    <Compile Include="Workspace\OrderFileTests.fs" />
+    <Compile Include="Workspace\FSharpProjectTests.fs" />
   </ItemGroup>
 
 </Project>
