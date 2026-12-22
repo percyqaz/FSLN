@@ -4,8 +4,6 @@ type ProjectGuts =
     | FileSystem of FileSystemProject
     | FSharp of FSharpProject
 
-    member this.BaseDirectory = this.BaseDirectory
-
     member this.ProjectFilePath: string =
         match this with
         | FileSystem fs -> fs.ProjectFilePath
