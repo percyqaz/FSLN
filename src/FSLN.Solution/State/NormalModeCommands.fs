@@ -162,16 +162,16 @@ type NormalModeCommands =
         match nm.Selected with
         | Selection.Solution _ -> ()
         | Selection.Project project -> nm.Solution.MoveUp(project)
-        | Selection.Folder folder -> folder.ParentProject.MoveUp(folder)
-        | Selection.File file -> file.ParentProject.MoveUp(file)
+        | Selection.Folder folder -> folder.ParentProject.MoveUp(Folder folder)
+        | Selection.File file -> file.ParentProject.MoveUp(File file)
 
     [<Extension>]
     static member MoveSelectionDown(nm: NormalMode) : unit =
         match nm.Selected with
         | Selection.Solution _ -> ()
         | Selection.Project project -> nm.Solution.MoveDown(project)
-        | Selection.Folder folder -> folder.ParentProject.MoveDown(folder)
-        | Selection.File file -> file.ParentProject.MoveDown(file)
+        | Selection.Folder folder -> folder.ParentProject.MoveDown(Folder folder)
+        | Selection.File file -> file.ParentProject.MoveDown(File file)
 
     [<Extension>]
     static member AddFile(nm: NormalMode, state: State, args: string) : unit =
