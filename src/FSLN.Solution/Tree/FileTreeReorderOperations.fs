@@ -1,6 +1,8 @@
 namespace FSLN.Solution
 
+open System.IO
 open System.Runtime.CompilerServices
+open Microsoft.Build.Construction
 
 type FileTreeReorderOperations =
 
@@ -42,40 +44,131 @@ type FileTreeReorderOperations =
         project.Save()
 
     [<Extension>]
+    static member MoveInside(project: ProjectFileTree, item: FileTreeEntry) : unit =
+        let siblings = item.Parent.Children
+        let pos = siblings.IndexOf(item)
+
+        if pos > 0 then
+            match siblings.[pos - 1] with
+            | FileTreeEntry.File _ -> ()
+            | FileTreeEntry.Folder folder ->
+
+            let move_in_project () : unit =
+                let transform (name: string, element: ProjectItemElement) =
+                    let old_prefix = element.Include.Substring(0, element.Include.Length - name.Length)
+                    element.Include <- element.Include.Replace(old_prefix, old_prefix + folder.Name + "\\")
+
+                match item with
+                | FileTreeEntry.File move_file -> transform(move_file.Name, move_file.ProjectItemElement.Value)
+                | FileTreeEntry.Folder move_folder ->
+                    for move_file in move_folder.EnumerateFiles() do
+                        transform(move_file.Name, move_file.ProjectItemElement.Value)
+
+            let move_in_filesystem () : unit =
+                match item with
+                | FileTreeEntry.File move_file -> File.Move(move_file.FullPath, folder.FullPath + "/" + move_file.Name)
+                | FileTreeEntry.Folder move_folder ->
+                    for move_file in move_folder.EnumerateFiles() do
+                        File.Move(
+                            move_file.FullPath,
+                            move_file.FullPath.Replace(move_folder.FullPath, folder.FullPath + "/" + move_folder.Name)
+                        )
+
+            let move_in_tree () : unit =
+                siblings.RemoveAt(pos)
+
+                match item with
+                | FileTreeEntry.File move_file ->
+                    folder.Children.Add(
+                        FileTreeEntry.File(
+                            { move_file with
+                                FullPath = folder.FullPath + "/" + move_file.Name
+                                Parent = Parent.Folder(folder)
+                            }
+                        )
+                    )
+                | FileTreeEntry.Folder move_folder ->
+
+                    let rec transform (entry: FileTreeEntry, parent: Parent) =
+                        match entry with
+                        | FileTreeEntry.File f ->
+                            FileTreeEntry.File(
+                                { f with
+                                    FullPath =
+                                        f.FullPath.Replace(
+                                            move_folder.FullPath,
+                                            folder.FullPath + "/" + move_folder.Name
+                                        )
+                                    Parent = parent
+                                }
+                            )
+                        | FileTreeEntry.Folder f ->
+                            let transformed_folder =
+                                { f with
+                                    FullPath =
+                                        f.FullPath.Replace(
+                                            move_folder.FullPath,
+                                            folder.FullPath + "/" + move_folder.Name
+                                        )
+                                    Parent = parent
+                                    Children = ResizeArray()
+                                }
+
+                            for child in f.Children do
+                                transformed_folder.Children.Add(transform(child, Parent.Folder(transformed_folder)))
+
+                            FileTreeEntry.Folder(transformed_folder)
+
+                    folder.Children.Add(transform(FileTreeEntry.Folder(move_folder), Parent.Folder(folder)))
+
+
+            match project.Guts with
+            | FileSystem _ -> ()
+            | FSharp _ -> move_in_project()
+
+            move_in_filesystem()
+            move_in_tree()
+
+            if pos < siblings.Count then
+                merge_folders_if_needed(siblings.[pos - 1], siblings.[pos], siblings)
+
+            project.Save()
+
+    [<Extension>]
     static member MoveUp(project: ProjectFileTree, item: FileTreeEntry) : unit =
         let siblings = item.Parent.Children
-        let folder_pos = siblings.IndexOf(item)
+        let pos = siblings.IndexOf(item)
 
-        if folder_pos > 0 then
-            siblings.RemoveAt(folder_pos)
-            siblings.Insert(folder_pos - 1, item)
+        if pos > 0 then
+            siblings.RemoveAt(pos)
+            siblings.Insert(pos - 1, item)
 
-            let swapped_with = siblings.[folder_pos]
+            let swapped_with = siblings.[pos]
             project.SwapOrder(swapped_with, item)
 
-            if folder_pos >= 2 then
-                merge_folders_if_needed(siblings.[folder_pos - 1], siblings.[folder_pos - 2], siblings)
+            if pos >= 2 then
+                merge_folders_if_needed(siblings.[pos - 1], siblings.[pos - 2], siblings)
 
-            if folder_pos + 1 < siblings.Count then
-                merge_folders_if_needed(siblings.[folder_pos], siblings.[folder_pos + 1], siblings)
+            if pos + 1 < siblings.Count then
+                merge_folders_if_needed(siblings.[pos], siblings.[pos + 1], siblings)
 
     [<Extension>]
     static member MoveDown(project: ProjectFileTree, item: FileTreeEntry) : unit =
         let siblings = item.Parent.Children
-        let folder_pos = siblings.IndexOf(item)
+        let pos = siblings.IndexOf(item)
 
-        if folder_pos + 1 < siblings.Count then
-            siblings.RemoveAt(folder_pos)
-            siblings.Insert(folder_pos + 1, item)
+        if pos + 1 < siblings.Count then
+            siblings.RemoveAt(pos)
+            siblings.Insert(pos + 1, item)
 
-            let swapped_with = siblings.[folder_pos]
+            let swapped_with = siblings.[pos]
             project.SwapOrder(item, swapped_with)
 
-            if folder_pos + 2 < siblings.Count then
-                merge_folders_if_needed(siblings.[folder_pos + 1], siblings.[folder_pos + 2], siblings)
+            if pos + 2 < siblings.Count then
+                merge_folders_if_needed(siblings.[pos + 1], siblings.[pos + 2], siblings)
 
-            if folder_pos >= 1 then
-                merge_folders_if_needed(siblings.[folder_pos - 1], siblings.[folder_pos], siblings)
+            if pos >= 1 then
+                merge_folders_if_needed(siblings.[pos - 1], siblings.[pos], siblings)
 
     [<Extension>]
     static member MoveUp(solution: Solution, project: ProjectFileTree) : unit =
