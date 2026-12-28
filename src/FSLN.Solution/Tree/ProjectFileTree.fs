@@ -9,6 +9,11 @@ type Parent =
     | Project of ProjectFileTree
     | Folder of FileTreeFolder
 
+    member this.FullFolderPath =
+        match this with
+        | Project project -> Path.get_directory_name(project.FullPath)
+        | Folder folder -> folder.FullPath
+
     member this.Children =
         match this with
         | Project project -> project.Children

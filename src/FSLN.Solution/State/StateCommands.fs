@@ -159,6 +159,18 @@ type StateCommands =
         | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
 
     [<Extension>]
+    static member MoveInside(state: State) : unit =
+        match state.Mode with
+        | Mode.Normal nm -> nm.MoveInside()
+        | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
+
+    [<Extension>]
+    static member MoveOutside(state: State) : unit =
+        match state.Mode with
+        | Mode.Normal nm -> nm.MoveOutside()
+        | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
+
+    [<Extension>]
     static member AddFile(state: State, args: string) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.AddFile(state, args)
@@ -207,6 +219,8 @@ type StateCommands =
         | "collapse" -> state.CollapseSelection()
         | "move_up" -> state.MoveSelectionUp()
         | "move_down" -> state.MoveSelectionDown()
+        | "move_in" -> state.MoveInside()
+        | "move_out" -> state.MoveOutside()
         | "search" -> state.Search()
         | "git" -> state.ToggleGitMode()
         | "reload" -> state.Reload()

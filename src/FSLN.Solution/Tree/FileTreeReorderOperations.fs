@@ -90,49 +90,73 @@ type FileTreeReorderOperations =
 
             project.Save()
 
-    // [<Extension>]
-    // static member MoveOutside(project: ProjectFileTree, item: FileTreeEntry) : unit =
-    //     match item.Parent with
-    //     | Parent.Project _ -> ()
-    //     | Parent.Folder containing_folder ->
-    //         let siblings = containing_folder.Children
-    //         let pos = siblings.IndexOf(item)
-    //
-    //         let before, after = ResizeArray(), ResizeArray()
-    //         for i = 0 to pos - 1 do
-    //             before.Add(siblings.[i])
-    //         for i = pos + 1 to siblings.Count - 1 do
-    //             after.Add(siblings.[i])
-    //
-    //         let new_parent = containing_folder.Parent
-    //
-    //         let move_in_project () : unit =
-    //             let transform (containing_folder: string, name: string, element: ProjectItemElement) =
-    //                 let prefix = element.Include.Substring(0, element.Include.Length - name.Length).TrimEnd('\\')
-    //                 let upper_path = element.Include.Substring(0, prefix.Length - containing_folder.Length)
-    //                 element.Include <- upper_path + name
-    //
-    //             match item with
-    //             | FileTreeEntry.File move_file -> transform(containing_folder.Name, move_file.Name, move_file.ProjectItemElement.Value)
-    //             | FileTreeEntry.Folder move_folder ->
-    //                 for move_file in move_folder.EnumerateFiles() do
-    //                     transform(containing_folder.Name, move_file.Name, move_file.ProjectItemElement.Value)
-    //
-    //         let move_in_filesystem () : unit =
-    //             match item with
-    //             | FileTreeEntry.File move_file -> File.Move(move_file.FullPath, folder.FullPath + "/" + move_file.Name)
-    //             | FileTreeEntry.Folder move_folder ->
-    //                 for move_file in move_folder.EnumerateFiles() do
-    //                     File.Move(
-    //                         move_file.FullPath,
-    //                         move_file.FullPath.Replace(move_folder.FullPath, folder.FullPath + "/" + move_folder.Name)
-    //                     )
-    //
-    //
-    //     // collect before and make into folder if exists
-    //     // collect after and make into folder if exists
-    //     // if no before no after delete the folder instead
-    //     // move to parent
+    [<Extension>]
+    static member MoveOutside(project: ProjectFileTree, item: FileTreeEntry) : unit =
+        match item.Parent with
+        | Parent.Project _ -> ()
+        | Parent.Folder containing_folder ->
+            let new_parent = containing_folder.Parent
+
+            let get_new_full_path (move_file: FileTreeEntry) : string =
+                let relative_to_root =
+                    move_file.FullPath.Substring(containing_folder.FullPath.Length)
+
+                new_parent.FullFolderPath + relative_to_root
+
+            let rec transform_item (move: FileTreeEntry, parent: Parent) : FileTreeEntry =
+                match move with
+                | FileTreeEntry.File move_file ->
+                    let new_full_path = get_new_full_path(FileTreeEntry.File(move_file))
+
+                    match project.Guts with
+                    | FileSystem _ -> failwith "need to implement properly"
+                    | FSharp _ ->
+                        let project_item_element = move_file.ProjectItemElement.Value
+                        project_item_element.Include <- project.IncludePath(new_full_path)
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(new_full_path)) |> ignore
+                    File.Move(move_file.FullPath, new_full_path)
+
+                    FileTreeEntry.File({ move_file with FullPath = new_full_path; Parent = parent })
+                | FileTreeEntry.Folder move_folder ->
+                    let new_full_path = get_new_full_path(FileTreeEntry.Folder(move_folder))
+
+                    let new_folder =
+                        { move_folder with FullPath = new_full_path; Parent = parent; Children = ResizeArray() }
+
+                    for child in move_folder.Children do
+                        new_folder.Children.Add(transform_item(child, Parent.Folder(new_folder)))
+
+                    Folder new_folder
+
+            let new_siblings = new_parent.Children
+
+            let siblings = containing_folder.Children
+            let pos = siblings.IndexOf(item)
+
+            let before, after = ResizeArray(), ResizeArray()
+
+            for i = 0 to pos - 1 do
+                before.Add(siblings.[i])
+
+            for i = pos + 1 to siblings.Count - 1 do
+                after.Add(siblings.[i])
+
+            let new_pos = new_siblings.IndexOf(Folder containing_folder)
+            new_siblings.RemoveAt(new_pos)
+
+            if after.Count > 0 then
+                new_siblings.Insert(new_pos, Folder { containing_folder with Children = after })
+
+            new_siblings.Insert(new_pos, transform_item(item, new_parent))
+
+            if before.Count > 0 then
+                new_siblings.Insert(new_pos, Folder { containing_folder with Children = before })
+
+            if before.Count = 0 && after.Count = 0 then
+                Directory.Delete(containing_folder.FullPath)
+
+            project.Save()
 
     [<Extension>]
     static member MoveUp(project: ProjectFileTree, item: FileTreeEntry) : unit =

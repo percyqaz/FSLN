@@ -173,6 +173,7 @@ type NormalModeCommands =
         | Selection.Folder folder -> folder.ParentProject.MoveDown(Folder folder)
         | Selection.File file -> file.ParentProject.MoveDown(File file)
 
+    // to be replaced
     [<Extension>]
     static member AddFile(nm: NormalMode, state: State, args: string) : unit =
         match nm.Selected.ParentProject, nm.Selected.ToParent() with
@@ -191,3 +192,19 @@ type NormalModeCommands =
             | Error reason -> state.StatusLine <- reason
         // todo: support moving folders
         | _ -> ()
+
+    [<Extension>]
+    static member MoveInside(nm: NormalMode) : unit =
+        match nm.Selected with
+        | Selection.Solution _
+        | Selection.Project _ -> ()
+        | Selection.Folder folder -> folder.ParentProject.MoveInside(Folder folder)
+        | Selection.File file -> file.ParentProject.MoveInside(File file)
+
+    [<Extension>]
+    static member MoveOutside(nm: NormalMode) : unit =
+        match nm.Selected with
+        | Selection.Solution _
+        | Selection.Project _ -> ()
+        | Selection.Folder folder -> folder.ParentProject.MoveOutside(Folder folder)
+        | Selection.File file -> file.ParentProject.MoveOutside(File file)
