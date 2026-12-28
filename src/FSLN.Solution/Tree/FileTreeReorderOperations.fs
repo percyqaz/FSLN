@@ -130,30 +130,31 @@ type FileTreeReorderOperations =
                     Folder new_folder
 
             let new_siblings = new_parent.Children
+            let new_pos = new_siblings.IndexOf(Folder containing_folder)
+            new_siblings.RemoveAt(new_pos)
 
             let siblings = containing_folder.Children
             let pos = siblings.IndexOf(item)
 
-            let before, after = ResizeArray(), ResizeArray()
+            if pos + 1 < siblings.Count then
+                let after_folder = { containing_folder with Children = ResizeArray() }
 
-            for i = 0 to pos - 1 do
-                before.Add(siblings.[i])
+                for i = pos + 1 to siblings.Count - 1 do
+                    after_folder.Children.Add(siblings.[i].WithParent(Parent.Folder(after_folder)))
 
-            for i = pos + 1 to siblings.Count - 1 do
-                after.Add(siblings.[i])
-
-            let new_pos = new_siblings.IndexOf(Folder containing_folder)
-            new_siblings.RemoveAt(new_pos)
-
-            if after.Count > 0 then
-                new_siblings.Insert(new_pos, Folder { containing_folder with Children = after })
+                new_siblings.Insert(new_pos, Folder after_folder)
 
             new_siblings.Insert(new_pos, transform_item(item, new_parent))
 
-            if before.Count > 0 then
-                new_siblings.Insert(new_pos, Folder { containing_folder with Children = before })
+            if pos > 0 then
+                let before_folder = { containing_folder with Children = ResizeArray() }
 
-            if before.Count = 0 && after.Count = 0 then
+                for i = 0 to pos - 1 do
+                    before_folder.Children.Add(siblings.[i].WithParent(Parent.Folder(before_folder)))
+
+                new_siblings.Insert(new_pos, Folder before_folder)
+
+            elif siblings.Count = 0 then
                 Directory.Delete(containing_folder.FullPath)
 
             project.Save()
