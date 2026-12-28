@@ -81,6 +81,11 @@ and FileTreeEntry =
     | File of FileTreeFile
     | Folder of FileTreeFolder
 
+    member this.Name =
+        match this with
+        | File f -> f.Name
+        | Folder f -> f.Name
+
     member this.FullPath =
         match this with
         | File f -> f.FullPath
@@ -105,6 +110,9 @@ and ProjectFileTree =
     }
 
     member this.FullPath: string = this.Guts.ProjectFilePath
+
+    member this.IncludePath(file_path: string) : string =
+        file_path.Replace('\\', '/').Replace(Path.get_directory_name(this.FullPath) + "/", "").Replace('/', '\\')
 
     member this.Save() : unit =
         this.Guts.Save()
