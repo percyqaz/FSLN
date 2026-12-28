@@ -172,7 +172,7 @@ type NormalModeCommands =
         | Selection.File file -> file.ParentProject.MoveDown(File file) |> select
 
     [<Extension>]
-    static member AddFile(nm: NormalMode, state: State, args: string) : unit =
+    static member NewFile(nm: NormalMode, state: State, args: string) : unit =
         let inline after (result: Result<FileTreeFile, string>) =
             match result with
             | Ok new_file ->
@@ -183,9 +183,9 @@ type NormalModeCommands =
 
         match nm.Selected with
         | Selection.Solution _ -> ()
-        | Selection.Project project -> project.AddFile(project.Children |> Seq.last, args) |> after
-        | Selection.Folder folder -> folder.ParentProject.AddFile(Folder folder, args) |> after
-        | Selection.File file -> file.ParentProject.AddFile(File file, args) |> after
+        | Selection.Project project -> project.NewFile(project.Children |> Seq.last, args) |> after
+        | Selection.Folder folder -> folder.ParentProject.NewFile(Folder folder, args) |> after
+        | Selection.File file -> file.ParentProject.NewFile(File file, args) |> after
 
     [<Extension>]
     static member Delete(nm: NormalMode, state: State) : unit =

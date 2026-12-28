@@ -74,7 +74,7 @@ type FileTreeOperations =
         project.Save()
 
     [<Extension>]
-    static member AddFile
+    static member NewFile
         (project: ProjectFileTree, selected: FileTreeEntry, name: string)
         : Result<FileTreeFile, string> =
         if not(validate_name(name)) then

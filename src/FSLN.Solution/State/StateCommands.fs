@@ -179,7 +179,7 @@ type StateCommands =
     [<Extension>]
     static member NewFile(state: State, args: string) : unit =
         match state.Mode with
-        | Mode.Normal nm -> nm.AddFile(state, args)
+        | Mode.Normal nm -> nm.NewFile(state, args)
         | _ -> state.StatusLine <- "Files cannot be added in this mode."
 
     [<Extension>]
