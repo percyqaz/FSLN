@@ -173,14 +173,33 @@ type NormalModeCommands =
         | Selection.Folder folder -> folder.ParentProject.MoveDown(Folder folder)
         | Selection.File file -> file.ParentProject.MoveDown(File file)
 
-    // to be replaced
     [<Extension>]
     static member AddFile(nm: NormalMode, state: State, args: string) : unit =
-        match nm.Selected.ParentProject, nm.Selected.ToParent() with
-        | Some project, Some parent ->
-            match project.TryAdd(parent, args) with
-            | Ok() -> state.StatusLine <- "Created file!"
+        let inline after (result: Result<FileTreeFile, string>) =
+            match result with
+            | Ok new_file ->
+                state.Expanded <- state.Expanded.Add(new_file.Parent.FullFolderPath)
+                nm.Selected <- Selection.File(new_file)
+                state.StatusLine <- "Created file!"
             | Error reason -> state.StatusLine <- reason
+
+        match nm.Selected with
+        | Selection.Solution _ -> ()
+        | Selection.Project project -> project.AddFile(project.Children |> Seq.last, args) |> after
+        | Selection.Folder folder -> folder.ParentProject.AddFile(Folder folder, args) |> after
+        | Selection.File file -> file.ParentProject.AddFile(File file, args) |> after
+
+    [<Extension>]
+    static member Delete(nm: NormalMode, state: State) : unit =
+        let inline after (result: Result<FileTreeEntry, string>) =
+            match result with
+            | Ok(FileTreeEntry.File select_me) -> nm.Selected <- Selection.File(select_me)
+            | Ok(FileTreeEntry.Folder select_me) -> nm.Selected <- Selection.Folder(select_me)
+            | Error reason -> state.StatusLine <- reason
+
+        match nm.Selected with
+        | Selection.Folder folder -> folder.ParentProject.Delete(Folder folder) |> after
+        | Selection.File file -> file.ParentProject.Delete(File file) |> after
         | _ -> ()
 
     [<Extension>]

@@ -97,46 +97,99 @@ type FileTreeFileOperations =
             | Parent.Folder folder -> remove_from_tree(folder.Parent, Folder folder)
 
     [<Extension>]
-    static member TryAdd(project: ProjectFileTree, parent: Parent, new_name_or_path: string) : Result<unit, string> =
-        let directory_parts =
-            new_name_or_path.Replace('\\', '/').Split('/', StringSplitOptions.None) |> List.ofArray
+    static member AddFile
+        (project: ProjectFileTree, selected: FileTreeEntry, name: string)
+        : Result<FileTreeFile, string> =
+        if not(validate_name(name)) then
+            Error "Invalid file name"
+        else
+            let parent, insert_pos =
+                match selected with
+                | FileTreeEntry.File file ->
+                    let siblings = file.Parent.Children
+                    let insert_pos = siblings.IndexOf(File file) + 1
+                    file.Parent, insert_pos
+                | FileTreeEntry.Folder folder ->
+                    let insert_pos = folder.Children.Count
+                    Parent.Folder(folder), insert_pos
 
-        match resolve_path(parent, directory_parts) with
-        | Error reason -> Error reason
-        | Ok(new_parent, file_name) ->
-            let new_parent_full_path =
-                match new_parent with
-                | Parent.Folder folder -> folder.FullPath
-                | Parent.Project project -> Path.get_directory_name(project.FullPath)
+            let new_full_path = parent.FullFolderPath + "/" + name
 
-            let added_item_full_path = new_parent_full_path + "/" + file_name
+            if File.Exists(new_full_path) then
+                Error("File already exists!")
 
-            if new_parent.TryFindFile(file_name).IsSome || File.Exists(added_item_full_path) then
-                Error "File already exists"
             else
+                File.Create(new_full_path).Dispose()
 
-            let added_item_relative_path =
-                added_item_full_path
-                    .Replace(Path.get_directory_name(project.FullPath) + Path.AltDirectorySeparatorChar.ToString(), "")
-                    .Replace('/', '\\')
+                let tree_item =
+                    match project.Guts with
+                    | FSharp fs ->
+                        match find_lowest_neighbor(parent) |> Option.bind _.ProjectItemElement with
+                        | Some insert_after ->
+                            let new_item =
+                                fs.RootElement.CreateItemElement("Compile", project.IncludePath(new_full_path))
 
-            let added_project_item =
-                insert_after_neighbor(project, added_item_relative_path, find_lowest_neighbor(new_parent))
+                            insert_after.Parent.InsertAfterChild(new_item, insert_after)
 
-            let tree_file =
-                File
-                    {
-                        Name = file_name
-                        FullPath = added_item_full_path
-                        ProjectItemElement = added_project_item
-                        Parent = new_parent
-                    }
+                            Ok
+                                {
+                                    Name = name
+                                    FullPath = new_full_path
+                                    Parent = parent
+                                    ProjectItemElement = Some new_item
+                                }
+                        | None -> Error("Don't know how to insert into empty fsproj")
+                    | FileSystem _ ->
+                        Ok
+                            {
+                                Name = name
+                                FullPath = new_full_path
+                                Parent = parent
+                                ProjectItemElement = None
+                            }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(added_item_full_path)) |> ignore
-            File.Create(added_item_full_path).Dispose()
+                match tree_item with
+                | Error reason -> Error reason
+                | Ok item ->
+                    parent.Children.Insert(insert_pos, File item)
+                    project.Save()
+                    Ok item
+
+    [<Extension>]
+    static member Delete(project: ProjectFileTree, item: FileTreeEntry) : Result<FileTreeEntry, string> =
+
+        let rec find_delete_root (to_delete: FileTreeEntry) : (FileTreeEntry * FileTreeEntry) option =
+            let siblings = to_delete.Parent.Children
+
+            if siblings.Count = 1 then
+                match to_delete.Parent with
+                | Parent.Project _ -> None
+                | Parent.Folder parent_folder -> find_delete_root(Folder parent_folder)
+            else
+                let sibling_to_select = (siblings.IndexOf(to_delete) + 1) % siblings.Count
+                Some(to_delete, siblings.[sibling_to_select])
+
+        match find_delete_root(item) with
+        | None -> Error "Can't delete last file in project!"
+        | Some(to_delete, sibling_to_select) ->
+            match to_delete with
+            | Folder f ->
+                for delete_file in f.EnumerateFiles() do
+                    match delete_file.ProjectItemElement with
+                    | Some project_item_element -> project_item_element.Parent.RemoveChild(project_item_element)
+                    | None -> ()
+
+                    File.Delete(delete_file.FullPath)
+            | File f ->
+                match f.ProjectItemElement with
+                | Some project_item_element -> project_item_element.Parent.RemoveChild(project_item_element)
+                | None -> ()
+
+                File.Delete(f.FullPath)
+
+            sibling_to_select.Parent.Children.Remove(to_delete) |> ignore
             project.Save()
-            connect_to_tree(new_parent, tree_file)
-            Ok()
+            Ok(sibling_to_select)
 
     [<Extension>]
     static member TryMove

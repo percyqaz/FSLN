@@ -171,6 +171,12 @@ type StateCommands =
         | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
 
     [<Extension>]
+    static member Delete(state: State) : unit =
+        match state.Mode with
+        | Mode.Normal nm -> nm.Delete(state)
+        | _ -> state.StatusLine <- "Files cannot be deleted in this mode."
+
+    [<Extension>]
     static member AddFile(state: State, args: string) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.AddFile(state, args)
@@ -180,7 +186,7 @@ type StateCommands =
     static member RenameSelection(state: State, args: string) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.RenameSelection(state, args)
-        | _ -> state.StatusLine <- "Files cannot be moved in this mode."
+        | _ -> state.StatusLine <- "Files cannot be renamed in this mode."
 
     [<Extension>]
     static member Show(state: State, args: string) : unit =
@@ -226,6 +232,7 @@ type StateCommands =
         | "reload" -> state.Reload()
         | "reload_git" -> state.ReloadGit()
         | "reload_auto" -> state.AutoReload()
+        | "delete" -> state.Delete()
         | "add" when args <> "" -> state.AddFile(args)
         | "move" when args <> "" -> state.RenameSelection(args)
         | "set" when args <> "" -> state.SetConfig(args)
