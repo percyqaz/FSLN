@@ -11,14 +11,19 @@ type FileTreeOperations =
         name.Trim().TrimEnd('.').Replace("..", "") = name
         && String.forall (fun c -> Char.IsAsciiLetterOrDigit(c) || c = '.' || c = '_' || c = ' ') name
 
-    static let merge_folders_if_needed
-        (entry_one: FileTreeEntry, entry_two: FileTreeEntry, siblings: ResizeArray<FileTreeEntry>)
-        : unit =
-        match entry_one, entry_two with
-        | Folder a, Folder b when a.FullPath = b.FullPath ->
-            a.Children.AddRange(b.Children |> Seq.map _.WithParent(Parent.Folder(a)))
-            siblings.Remove(entry_two) |> ignore
-        | _ -> ()
+    static let merge_folders (siblings: ResizeArray<FileTreeEntry>) : unit =
+        let try_merge (entry_a: FileTreeEntry, entry_b: FileTreeEntry) : bool =
+            match entry_a, entry_b with
+            | Folder a, Folder b when a.FullPath = b.FullPath ->
+                a.Children.AddRange(b.Children |> Seq.map _.WithParent(Parent.Folder(a)))
+                siblings.Remove(entry_b)
+            | _ -> false
+
+        let mutable i = 0
+
+        while i + 1 < siblings.Count do
+            if not(try_merge(siblings.[i], siblings.[i + 1])) then
+                i <- i + 1
 
     static let rec find_lowest_neighbor (parent: Parent) : FileTreeFile option =
         let children = parent.Children
@@ -177,15 +182,7 @@ type FileTreeOperations =
         let transformed = transform_item(item, item.Parent).WithName(new_name)
         siblings.RemoveAt(pos)
         siblings.Insert(pos, transformed)
-
-        if pos > 0 then
-            merge_folders_if_needed(siblings.[pos - 1], siblings.[pos], siblings)
-
-        // todo: handle Foo , >Rename< , Foo -> Foo , Foo , Foo
-
-        if pos + 1 < siblings.Count then
-            merge_folders_if_needed(siblings.[pos], siblings.[pos + 1], siblings)
-
+        merge_folders(siblings)
         project.Save()
         Ok(transformed)
 
@@ -259,10 +256,7 @@ type FileTreeOperations =
             siblings.RemoveAt(pos)
             let transformed = transform_item(item, Parent.Folder(folder))
             folder.Children.Add(transformed)
-
-            if pos < siblings.Count then
-                merge_folders_if_needed(siblings.[pos - 1], siblings.[pos], siblings)
-
+            merge_folders(siblings)
             project.Save()
             transformed
         else
@@ -347,15 +341,9 @@ type FileTreeOperations =
         if pos > 0 then
             siblings.RemoveAt(pos)
             siblings.Insert(pos - 1, item)
-
             let swapped_with = siblings.[pos]
             project.SwapOrder(swapped_with, item)
-
-            if pos >= 2 then
-                merge_folders_if_needed(siblings.[pos - 1], siblings.[pos - 2], siblings)
-
-            if pos + 1 < siblings.Count then
-                merge_folders_if_needed(siblings.[pos], siblings.[pos + 1], siblings)
+            merge_folders(siblings)
 
     [<Extension>]
     static member MoveDown(project: ProjectFileTree, item: FileTreeEntry) : unit =
@@ -365,15 +353,9 @@ type FileTreeOperations =
         if pos + 1 < siblings.Count then
             siblings.RemoveAt(pos)
             siblings.Insert(pos + 1, item)
-
             let swapped_with = siblings.[pos]
             project.SwapOrder(item, swapped_with)
-
-            if pos + 2 < siblings.Count then
-                merge_folders_if_needed(siblings.[pos + 1], siblings.[pos + 2], siblings)
-
-            if pos >= 1 then
-                merge_folders_if_needed(siblings.[pos - 1], siblings.[pos], siblings)
+            merge_folders(siblings)
 
     [<Extension>]
     static member MoveUp(solution: Solution, project: ProjectFileTree) : unit =
