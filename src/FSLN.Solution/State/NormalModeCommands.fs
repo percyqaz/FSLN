@@ -159,19 +159,29 @@ type NormalModeCommands =
 
     [<Extension>]
     static member MoveSelectionUp(nm: NormalMode) : unit =
+        let select (result: FileTreeEntry) =
+            match result with
+            | FileTreeEntry.File file -> nm.Selected <- Selection.File(file)
+            | FileTreeEntry.Folder folder -> nm.Selected <- Selection.Folder(folder)
+
         match nm.Selected with
         | Selection.Solution _ -> ()
         | Selection.Project project -> nm.Solution.MoveUp(project)
-        | Selection.Folder folder -> folder.ParentProject.MoveUp(Folder folder)
-        | Selection.File file -> file.ParentProject.MoveUp(File file)
+        | Selection.Folder folder -> folder.ParentProject.MoveUp(Folder folder) |> select
+        | Selection.File file -> file.ParentProject.MoveUp(File file) |> select
 
     [<Extension>]
     static member MoveSelectionDown(nm: NormalMode) : unit =
+        let select (result: FileTreeEntry) =
+            match result with
+            | FileTreeEntry.File file -> nm.Selected <- Selection.File(file)
+            | FileTreeEntry.Folder folder -> nm.Selected <- Selection.Folder(folder)
+
         match nm.Selected with
         | Selection.Solution _ -> ()
         | Selection.Project project -> nm.Solution.MoveDown(project)
-        | Selection.Folder folder -> folder.ParentProject.MoveDown(Folder folder)
-        | Selection.File file -> file.ParentProject.MoveDown(File file)
+        | Selection.Folder folder -> folder.ParentProject.MoveDown(Folder folder) |> select
+        | Selection.File file -> file.ParentProject.MoveDown(File file) |> select
 
     [<Extension>]
     static member AddFile(nm: NormalMode, state: State, args: string) : unit =

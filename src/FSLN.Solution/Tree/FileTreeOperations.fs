@@ -11,7 +11,7 @@ type FileTreeOperations =
         name.Trim().TrimEnd('.').Replace("..", "") = name
         && String.forall (fun c -> Char.IsAsciiLetterOrDigit(c) || c = '.' || c = '_' || c = ' ') name
 
-    static let merge_folders (siblings: ResizeArray<FileTreeEntry>) : unit =
+    static let merge_folders (ref: FileTreeEntry, siblings: ResizeArray<FileTreeEntry>) : FileTreeEntry =
         let try_merge (entry_a: FileTreeEntry, entry_b: FileTreeEntry) : bool =
             match entry_a, entry_b with
             | Folder a, Folder b when a.FullPath = b.FullPath ->
@@ -19,11 +19,19 @@ type FileTreeOperations =
                 siblings.Remove(entry_b)
             | _ -> false
 
+        let mutable new_reference = ref
         let mutable i = 0
 
         while i + 1 < siblings.Count do
-            if not(try_merge(siblings.[i], siblings.[i + 1])) then
+            let upper, lower = siblings.[i], siblings.[i + 1]
+
+            if try_merge(upper, lower) then
+                if lower = ref then
+                    new_reference <- upper
+            else
                 i <- i + 1
+
+        new_reference
 
     static let rec find_lowest_neighbor (parent: Parent) : FileTreeFile option =
         let children = parent.Children
@@ -38,6 +46,32 @@ type FileTreeOperations =
             match last_child with
             | FileTreeEntry.File file -> Some file
             | FileTreeEntry.Folder folder -> find_lowest_neighbor(Parent.Folder(folder))
+
+    static let swap_order (project: ProjectFileTree, above: FileTreeEntry, below: FileTreeEntry) : unit =
+        let swap_fsharp_order (above: FileTreeFile seq, below: FileTreeFile seq) : unit =
+            let first_above_file = (Seq.head above).ProjectItemElement.Value
+            let parent = first_above_file.Parent
+
+            for file in below |> Seq.map _.ProjectItemElement.Value do
+                file.Parent.RemoveChild(file)
+                parent.InsertBeforeChild(file, first_above_file)
+
+        let swap_file_system_order (ordering: OrderFile, above: FileTreeEntry, below: FileTreeEntry) : unit =
+            let siblings = above.Parent.Children
+            ordering.StorePreservingOrder(siblings |> Seq.map _.FullPath)
+            ordering.PlaceAfter([ above.FullPath ], below.FullPath)
+
+        match project.Guts with
+        | FileSystem fs -> swap_file_system_order(fs.Ordering, above, below)
+        | FSharp _ ->
+            let inline as_file_seq (entry: FileTreeEntry) : FileTreeFile seq =
+                match entry with
+                | File file -> [ file ]
+                | Folder folder -> folder.EnumerateFiles()
+
+            swap_fsharp_order(as_file_seq(above), as_file_seq(below))
+
+        project.Save()
 
     [<Extension>]
     static member AddFile
@@ -182,36 +216,8 @@ type FileTreeOperations =
         let transformed = transform_item(item, item.Parent).WithName(new_name)
         siblings.RemoveAt(pos)
         siblings.Insert(pos, transformed)
-        merge_folders(siblings)
         project.Save()
-        Ok(transformed)
-
-    [<Extension>]
-    static member private SwapOrder(project: ProjectFileTree, above: FileTreeEntry, below: FileTreeEntry) : unit =
-        let swap_fsharp_order (above: FileTreeFile seq, below: FileTreeFile seq) : unit =
-            let first_above_file = (Seq.head above).ProjectItemElement.Value
-            let parent = first_above_file.Parent
-
-            for file in below |> Seq.map _.ProjectItemElement.Value do
-                file.Parent.RemoveChild(file)
-                parent.InsertBeforeChild(file, first_above_file)
-
-        let swap_file_system_order (ordering: OrderFile, above: FileTreeEntry, below: FileTreeEntry) : unit =
-            let siblings = above.Parent.Children
-            ordering.StorePreservingOrder(siblings |> Seq.map _.FullPath)
-            ordering.PlaceAfter([ above.FullPath ], below.FullPath)
-
-        match project.Guts with
-        | FileSystem fs -> swap_file_system_order(fs.Ordering, above, below)
-        | FSharp _ ->
-            let inline as_file_seq (entry: FileTreeEntry) : FileTreeFile seq =
-                match entry with
-                | File file -> [ file ]
-                | Folder folder -> folder.EnumerateFiles()
-
-            swap_fsharp_order(as_file_seq(above), as_file_seq(below))
-
-        project.Save()
+        Ok(merge_folders(transformed, siblings))
 
     [<Extension>]
     static member MoveInside(project: ProjectFileTree, item: FileTreeEntry) : FileTreeEntry =
@@ -256,9 +262,8 @@ type FileTreeOperations =
             siblings.RemoveAt(pos)
             let transformed = transform_item(item, Parent.Folder(folder))
             folder.Children.Add(transformed)
-            merge_folders(siblings)
             project.Save()
-            transformed
+            merge_folders(transformed, siblings)
         else
             item
 
@@ -334,7 +339,7 @@ type FileTreeOperations =
             transformed
 
     [<Extension>]
-    static member MoveUp(project: ProjectFileTree, item: FileTreeEntry) : unit =
+    static member MoveUp(project: ProjectFileTree, item: FileTreeEntry) : FileTreeEntry =
         let siblings = item.Parent.Children
         let pos = siblings.IndexOf(item)
 
@@ -342,11 +347,13 @@ type FileTreeOperations =
             siblings.RemoveAt(pos)
             siblings.Insert(pos - 1, item)
             let swapped_with = siblings.[pos]
-            project.SwapOrder(swapped_with, item)
-            merge_folders(siblings)
+            swap_order(project, swapped_with, item)
+            merge_folders(item, siblings)
+        else
+            item
 
     [<Extension>]
-    static member MoveDown(project: ProjectFileTree, item: FileTreeEntry) : unit =
+    static member MoveDown(project: ProjectFileTree, item: FileTreeEntry) : FileTreeEntry =
         let siblings = item.Parent.Children
         let pos = siblings.IndexOf(item)
 
@@ -354,8 +361,10 @@ type FileTreeOperations =
             siblings.RemoveAt(pos)
             siblings.Insert(pos + 1, item)
             let swapped_with = siblings.[pos]
-            project.SwapOrder(item, swapped_with)
-            merge_folders(siblings)
+            swap_order(project, item, swapped_with)
+            merge_folders(item, siblings)
+        else
+            item
 
     [<Extension>]
     static member MoveUp(solution: Solution, project: ProjectFileTree) : unit =
