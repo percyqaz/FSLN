@@ -52,17 +52,11 @@ type NormalModeCommands =
             | Selection.Folder folder ->
                 match previous(folder.Parent.Children, Folder folder) with
                 | Some entry_above -> bottom_child_tree(state, entry_above)
-                | None ->
-                    match folder.Parent with
-                    | Parent.Folder parent -> Selection.Folder(parent)
-                    | Parent.Project project -> Selection.Project(project)
+                | None -> folder.Parent.ToSelection()
             | Selection.File file ->
                 match previous(file.Parent.Children, File file) with
                 | Some entry_above -> bottom_child_tree(state, entry_above)
-                | None ->
-                    match file.Parent with
-                    | Parent.Folder parent_folder -> Selection.Folder(parent_folder)
-                    | Parent.Project parent_project -> Selection.Project(parent_project)
+                | None -> file.Parent.ToSelection()
 
     [<Extension>]
     static member NavigateDown(nm: NormalMode, state: State) : unit =
@@ -93,14 +87,8 @@ type NormalModeCommands =
             match nm.Selected with
             | Selection.Solution solution -> Selection.Solution(solution)
             | Selection.Project _ -> Selection.Solution(nm.Solution)
-            | Selection.Folder folder ->
-                match folder.Parent with
-                | Parent.Folder parent_folder -> Selection.Folder(parent_folder)
-                | Parent.Project parent_project -> Selection.Project(parent_project)
-            | Selection.File file ->
-                match file.Parent with
-                | Parent.Folder parent_folder -> Selection.Folder(parent_folder)
-                | Parent.Project parent_project -> Selection.Project(parent_project)
+            | Selection.Folder folder -> folder.Parent.ToSelection()
+            | Selection.File file -> file.Parent.ToSelection()
 
     [<Extension>]
     static member ExpandAll(nm: NormalMode, state: State) : unit =

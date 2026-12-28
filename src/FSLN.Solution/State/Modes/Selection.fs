@@ -1,5 +1,7 @@
 namespace FSLN.Solution
 
+open System.Runtime.CompilerServices
+
 [<RequireQualifiedAccess>]
 type Selection =
     | File of FileTreeFile
@@ -27,6 +29,12 @@ type Selection =
         | Folder folder -> Some(Parent.Folder(folder))
         | Project project -> Some(Parent.Project(project))
         | Solution _ -> None
+
+    [<Extension>]
+    static member ToSelection(parent: Parent) : Selection =
+        match parent with
+        | Parent.Project project -> Selection.Project(project)
+        | Parent.Folder folder -> Selection.Folder(folder)
 
     static member Find(selection: Selection, tree: Solution) : Selection =
 
