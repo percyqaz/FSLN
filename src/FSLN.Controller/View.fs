@@ -49,6 +49,10 @@ type View =
             RightWidth = right_width
         }
 
+    member this.InvalidateSize() : unit =
+        this.Width <- 0
+        this.Height <- 0
+
     member this.AutoResize() : bool =
         let dimensions = this.GetDimensions()
 

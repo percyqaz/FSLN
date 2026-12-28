@@ -17,8 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="Helpers\TestProcesses.fs" />
     <Compile Include="Config\ConfigTests.fs" />
     <Compile Include="PipeCommandServerTests.fs" />
+    <Compile Include="Processes\ProcessTrackerTests.fs" />
+    <Compile Include="ViewStackTests.fs" />
   </ItemGroup>
 
 </Project>

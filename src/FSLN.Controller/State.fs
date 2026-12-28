@@ -12,94 +12,44 @@ type State =
         {
             mutable Running: bool
             Config: Config
-            Stack: ResizeArray<ViewConfig>
             ProcessTracker: ProcessTracker
             CommandQueue: ConcurrentQueue<PipeCommand>
-            mutable CurrentView: View | null
+            Views: ViewStack
             mutable StatusLine: string
             CommandBuffer: CommandBuffer
         }
 
-    member private this.CreateViewAsync(config: ViewConfig) : Task<View> =
-        task {
-            let! left = this.ProcessTracker.Acquire(fst config.Left, this)
-
-            let! right =
-                task {
-                    match config.Right with
-                    | None -> return None
-                    | Some right ->
-                        let! pane = this.ProcessTracker.Acquire(fst right, this)
-                        return Some pane
-                }
-
-            let view =
-                {
-                    Config = config
-                    Left = left
-                    Right = right
-                    FocusedPane = LeftPane
-                    Height = 0
-                    Width = 0
-                }
-
+    member private this.ShowCurrentView() : unit =
+        match this.Views.Current with
+        | None -> this.Running <- false
+        | Some view ->
+            view.InvalidateSize()
             view.AutoResize() |> ignore
-            return view
-        }
-
-    member private this.StartNextViewAsync() : Task =
-        let destroy_current_view () =
-            task {
-                let closing_view = this.CurrentView
-
-                if not(isNull(closing_view)) then
-                    do! this.ProcessTracker.Release(closing_view.Left)
-
-                    match closing_view.Right with
-                    | Some proc -> do! this.ProcessTracker.Release(proc)
-                    | None -> ()
-            }
-
-        task {
-            if this.Stack.Count = 0 then
-                this.Running <- false
-                do! destroy_current_view()
-            else
-                let config = this.Stack.[this.Stack.Count - 1]
-                let! view = this.CreateViewAsync(config)
-                do! destroy_current_view()
-                this.CurrentView <- view
-                this.Render()
-        }
+            this.Render()
 
     member this.OpenViewAsync(config: ViewConfig) : Task =
         task {
-            this.Stack.Add(config)
-            do! this.StartNextViewAsync()
+            let! _ = this.Views.PushAsync(config, this)
+            this.ShowCurrentView()
         }
 
     member this.HandleCloseAsync(depth: int) : Task =
         task {
-            for _ = 1 to depth do
-                this.Stack.RemoveAt(this.Stack.Count - 1)
-                do! this.StartNextViewAsync()
+            if depth = 0 then do! this.Views.RestartExitedAsync(this) else do! this.Views.PopAsync(depth)
 
-            if depth = 0 then
-                do! this.StartNextViewAsync()
-
-            this.Render()
+            this.ShowCurrentView()
         }
 
     member private this.Render() : unit =
         lock
             this
             (fun () ->
-                if this.Stack.Count > 0 then
+                match this.Views.Current with
+                | Some view ->
                     Console.Write(
-                        this.CurrentView
-                            .Render(StringBuilder(), this.StatusLine, this.CommandBuffer.ToString())
-                            .ToString()
+                        view.Render(StringBuilder(), this.StatusLine, this.CommandBuffer.ToString()).ToString()
                     )
+                | None -> ()
             )
 
     member this.RunAsync(starting_view: string) : Task =
@@ -107,54 +57,62 @@ type State =
         let main_loop () =
             task {
                 let empty_keymap = Keymap()
-                let current_view = this.CurrentView
-                current_view.Left.UpdateState()
-                current_view.Right |> Option.iter(_.UpdateState())
 
-                if Console.KeyAvailable then
-                    let key = Console.ReadKey(true)
-                    let alt = key.Modifiers &&& ConsoleModifiers.Alt <> ConsoleModifiers.None
+                match this.Views.Current with
+                | None -> ()
+                | Some current_view ->
+                    current_view.Left.UpdateState()
+                    current_view.Right |> Option.iter(_.UpdateState())
 
-                    match key.KeyChar with
-                    | ';' when alt ->
-                        this.CommandBuffer.AddKey(ConsoleKeyInfo(':', ConsoleKey.OemComma, false, false, false))
-                    | _ when this.CommandBuffer.ToString() <> "" -> this.CommandBuffer.AddKey(key)
-                    | 'h' when alt && current_view.Right.IsSome -> current_view.FocusedPane <- LeftPane
-                    | 'l' when alt && current_view.Right.IsSome ->
-                        current_view.FocusedPane <- if current_view.Right.IsSome then RightPane else LeftPane
-                    | _ -> current_view.Focused.SendKey(key)
+                    if Console.KeyAvailable then
+                        let key = Console.ReadKey(true)
+                        let alt = key.Modifiers &&& ConsoleModifiers.Alt <> ConsoleModifiers.None
 
-                    this.Render()
+                        match key.KeyChar with
+                        | ';' when alt ->
+                            this.CommandBuffer.AddKey(ConsoleKeyInfo(':', ConsoleKey.OemComma, false, false, false))
+                        | _ when this.CommandBuffer.ToString() <> "" -> this.CommandBuffer.AddKey(key)
+                        | 'h' when alt && current_view.Right.IsSome -> current_view.FocusedPane <- LeftPane
+                        | 'l' when alt && current_view.Right.IsSome ->
+                            current_view.FocusedPane <- if current_view.Right.IsSome then RightPane else LeftPane
+                        | _ -> current_view.Focused.SendKey(key)
 
-                if this.CommandBuffer.ToString() <> "" then
-                    this.CommandBuffer.Dispatch(
-                        (fun msg ->
-                            this
-                                .DispatchCommandAsync(msg.Substring(1), this.CurrentView.FocusedPane = RightPane)
-                                .GetAwaiter()
-                                .GetResult()
-                        ),
-                        empty_keymap
-                    )
+                        this.Render()
 
-                if current_view.Left.State.IsExited then
-                    do! this.HandleCloseAsync(snd current_view.Config.Left)
-                else
-                    match current_view.Right with
-                    | Some pane when pane.State.IsExited ->
-                        do! this.HandleCloseAsync(snd current_view.Config.Right.Value)
+                    if this.CommandBuffer.ToString() <> "" then
+                        this.CommandBuffer.Dispatch(
+                            (fun msg ->
+                                this
+                                    .DispatchCommandAsync(
+                                        msg.Substring(1),
+                                        this.Views.Current |> Option.exists(fun view -> view.FocusedPane = RightPane)
+                                    )
+                                    .GetAwaiter()
+                                    .GetResult()
+                            ),
+                            empty_keymap
+                        )
+
+                    if current_view.Left.State.IsExited then
+                        do! this.HandleCloseAsync(snd current_view.Config.Left)
+                    else
+                        match current_view.Right with
+                        | Some pane when pane.State.IsExited ->
+                            do! this.HandleCloseAsync(snd current_view.Config.Right.Value)
+                        | _ -> ()
+
+                    match this.Views.Current with
+                    | Some view when view.AutoResize() -> this.Render()
                     | _ -> ()
-
-                if current_view.AutoResize() then
-                    this.Render()
 
                 while not(this.CommandQueue.IsEmpty) do
                     match this.CommandQueue.TryDequeue() with
                     | true, cmd ->
                         let is_right =
-                            not(isNull(this.CurrentView))
-                            && this.CurrentView.Right.IsSome
-                            && this.CurrentView.Right.Value.Pty.Pid = cmd.SourcePID
+                            this.Views.Current
+                            |> Option.exists(fun view ->
+                                view.Right |> Option.exists(fun right -> right.Pty.Pid = cmd.SourcePID)
+                            )
 
                         do! this.DispatchCommandAsync(cmd.Command, is_right)
                     | false, _ -> ()
@@ -172,7 +130,10 @@ type State =
             let cancel_handler =
                 Console.CancelKeyPress.Subscribe(fun args ->
                     args.Cancel <- true
-                    this.CurrentView.Focused.SendInterrupt()
+
+                    match this.Views.Current with
+                    | Some view -> view.Focused.SendInterrupt()
+                    | None -> ()
                 )
 
             try
@@ -186,7 +147,7 @@ type State =
                     cancel_handler.Dispose()
                     do! this.ProcessTracker.WaitForExit()
                 with _ ->
-                    this.HandleCloseAsync(this.Stack.Count).GetAwaiter().GetResult()
+                    this.Views.PopAsync(this.Views.Count).GetAwaiter().GetResult()
             finally
                 cancel_handler.Dispose()
                 Console.Write("\u001b[0m\u001b[?25h\u001b[?1049l")
@@ -204,23 +165,23 @@ type State =
             | "exit" -> do! this.HandleCloseAsync(1)
             | "echo" -> this.StatusLine <- args
             | "show" ->
-                match this.Config.ResolveViewConfig(Some this.CurrentView.Config, args) with
+                match this.Config.ResolveViewConfig(this.Views.Current |> Option.map _.Config, args) with
                 | Error reason -> this.StatusLine <- reason
                 | Ok view -> do! this.OpenViewAsync(view)
             | "aside" when is_right_side ->
-                match this.Config.ResolveViewConfig(Some this.CurrentView.Config, args + " | .") with
+                match this.Config.ResolveViewConfig(this.Views.Current |> Option.map _.Config, args + " | .") with
                 | Error reason -> this.StatusLine <- reason
                 | Ok view -> do! this.OpenViewAsync(view)
             | "aside" ->
-                match this.Config.ResolveViewConfig(Some this.CurrentView.Config, ". | " + args) with
+                match this.Config.ResolveViewConfig(this.Views.Current |> Option.map _.Config, ". | " + args) with
                 | Error reason -> this.StatusLine <- reason
                 | Ok view -> do! this.OpenViewAsync(view)
             | "atop" when is_right_side ->
-                match this.Config.ResolveViewConfig(Some this.CurrentView.Config, ". | " + args) with
+                match this.Config.ResolveViewConfig(this.Views.Current |> Option.map _.Config, ". | " + args) with
                 | Error reason -> this.StatusLine <- reason
                 | Ok view -> do! this.OpenViewAsync(view)
             | "atop" ->
-                match this.Config.ResolveViewConfig(Some this.CurrentView.Config, args + " | .") with
+                match this.Config.ResolveViewConfig(this.Views.Current |> Option.map _.Config, args + " | .") with
                 | Error reason -> this.StatusLine <- reason
                 | Ok view -> do! this.OpenViewAsync(view)
             | _ -> this.StatusLine <- sprintf "Unrecognised command: '%s'" cmd
@@ -248,14 +209,15 @@ type State =
         match config with
         | Error reason -> Error reason
         | Ok config ->
+            let tracker = ProcessTracker.Create()
+
             Ok
                 {
                     Running = true
                     Config = config
-                    Stack = ResizeArray()
-                    ProcessTracker = ProcessTracker.Create()
+                    ProcessTracker = tracker
+                    Views = ViewStack.Create(tracker)
                     CommandQueue = ConcurrentQueue()
-                    CurrentView = null
                     StatusLine = ""
                     CommandBuffer = CommandBuffer()
                 }
@@ -264,8 +226,8 @@ type State =
         override this.Rerender() : unit = this.Render()
 
         override this.IsVisible(proc: Process) : bool =
-            if this.Stack.Count > 0 && not(isNull(this.CurrentView)) then
-                let v = this.CurrentView
-                v.Left = proc || v.Right = Some proc
-            else
-                false
+            match this.Views.Current with
+            | Some view ->
+                obj.ReferenceEquals(view.Left, proc)
+                || view.Right |> Option.exists(fun right -> obj.ReferenceEquals(right, proc))
+            | None -> false

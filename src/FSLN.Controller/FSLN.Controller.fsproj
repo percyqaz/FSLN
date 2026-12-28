@@ -13,6 +13,7 @@
     <Compile Include="PipeCommandServer.fs" />
     <Compile Include="BufferCellExtensions.fs" />
     <Compile Include="View.fs" />
+    <Compile Include="ViewStack.fs" />
     <Compile Include="State.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
