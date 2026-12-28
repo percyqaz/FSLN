@@ -146,8 +146,6 @@ type Pane =
 
         if this.IsMain then
             Directory.SetCurrentDirectory(this.Directory)
-            let user_profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
-            File.WriteAllText(Path.Combine(user_profile, ".fernglas_location"), path)
             this.Refresh()
             Pane.MainDirectoryChanged.Trigger()
         else
