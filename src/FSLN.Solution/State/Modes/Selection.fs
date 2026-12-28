@@ -36,6 +36,12 @@ type Selection =
         | Parent.Project project -> Selection.Project(project)
         | Parent.Folder folder -> Selection.Folder(folder)
 
+    [<Extension>]
+    static member ToSelection(item: FileTreeEntry) : Selection =
+        match item with
+        | FileTreeEntry.File file -> Selection.File(file)
+        | FileTreeEntry.Folder folder -> Selection.Folder(folder)
+
     static member Find(selection: Selection, tree: Solution) : Selection =
 
         let inline search_matching_folder (folder: FileTreeFolder) : FileTreeFolder option =

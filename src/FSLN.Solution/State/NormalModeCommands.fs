@@ -65,18 +65,14 @@ type NormalModeCommands =
             | Selection.Solution solution -> Selection.Project(solution.Projects.[0])
             | Selection.Project project ->
                 if state.IsExpanded(project) then
-                    match project.Children.[0] with
-                    | File child_file -> Selection.File(child_file)
-                    | Folder child_folder -> Selection.Folder(child_folder)
+                    project.Children.[0].ToSelection()
                 else
                     match next(nm.Solution.Projects, project) with
                     | Some project_below -> Selection.Project(project_below)
                     | None -> Selection.Project(project)
             | Selection.Folder folder ->
                 if state.IsExpanded(folder) then
-                    match folder.Children.[0] with
-                    | File child_file -> Selection.File(child_file)
-                    | Folder child_folder -> Selection.Folder(child_folder)
+                    folder.Children.[0].ToSelection()
                 else
                     find_next_in_tree(nm, Folder folder) |> Option.defaultValue nm.Selected
             | Selection.File file -> find_next_in_tree(nm, File file) |> Option.defaultValue nm.Selected
@@ -147,29 +143,19 @@ type NormalModeCommands =
 
     [<Extension>]
     static member MoveSelectionUp(nm: NormalMode) : unit =
-        let select (result: FileTreeEntry) =
-            match result with
-            | FileTreeEntry.File file -> nm.Selected <- Selection.File(file)
-            | FileTreeEntry.Folder folder -> nm.Selected <- Selection.Folder(folder)
-
         match nm.Selected with
         | Selection.Solution _ -> ()
         | Selection.Project project -> nm.Solution.MoveUp(project)
-        | Selection.Folder folder -> folder.ParentProject.MoveUp(Folder folder) |> select
-        | Selection.File file -> file.ParentProject.MoveUp(File file) |> select
+        | Selection.Folder folder -> nm.Selected <- folder.ParentProject.MoveUp(Folder folder).ToSelection()
+        | Selection.File file -> nm.Selected <- file.ParentProject.MoveUp(File file).ToSelection()
 
     [<Extension>]
     static member MoveSelectionDown(nm: NormalMode) : unit =
-        let select (result: FileTreeEntry) =
-            match result with
-            | FileTreeEntry.File file -> nm.Selected <- Selection.File(file)
-            | FileTreeEntry.Folder folder -> nm.Selected <- Selection.Folder(folder)
-
         match nm.Selected with
         | Selection.Solution _ -> ()
         | Selection.Project project -> nm.Solution.MoveDown(project)
-        | Selection.Folder folder -> folder.ParentProject.MoveDown(Folder folder) |> select
-        | Selection.File file -> file.ParentProject.MoveDown(File file) |> select
+        | Selection.Folder folder -> nm.Selected <- folder.ParentProject.MoveDown(Folder folder).ToSelection()
+        | Selection.File file -> nm.Selected <- file.ParentProject.MoveDown(File file).ToSelection()
 
     [<Extension>]
     static member NewFile(nm: NormalMode, state: State, args: string) : unit =
@@ -191,8 +177,7 @@ type NormalModeCommands =
     static member Delete(nm: NormalMode, state: State) : unit =
         let inline after (result: Result<FileTreeEntry, string>) =
             match result with
-            | Ok(FileTreeEntry.File select_me) -> nm.Selected <- Selection.File(select_me)
-            | Ok(FileTreeEntry.Folder select_me) -> nm.Selected <- Selection.Folder(select_me)
+            | Ok select_me -> nm.Selected <- select_me.ToSelection()
             | Error reason -> state.StatusLine <- reason
 
         match nm.Selected with
@@ -222,10 +207,7 @@ type NormalModeCommands =
         let inline move (item: FileTreeEntry) =
             let moved = item.ParentProject.MoveInside(item)
             state.Expanded <- state.Expanded.Add(moved.Parent.FullFolderPath)
-
-            match moved with
-            | Folder folder -> nm.Selected <- Selection.Folder(folder)
-            | File file -> nm.Selected <- Selection.File(file)
+            nm.Selected <- moved.ToSelection()
 
         match nm.Selected with
         | Selection.Solution _
@@ -235,13 +217,8 @@ type NormalModeCommands =
 
     [<Extension>]
     static member MoveOutside(nm: NormalMode) : unit =
-        let inline move (item: FileTreeEntry) =
-            match item.ParentProject.MoveOutside(item) with
-            | Folder folder -> nm.Selected <- Selection.Folder(folder)
-            | File file -> nm.Selected <- Selection.File(file)
-
         match nm.Selected with
         | Selection.Solution _
         | Selection.Project _ -> ()
-        | Selection.Folder folder -> move(Folder folder)
-        | Selection.File file -> move(File file)
+        | Selection.Folder folder -> nm.Selected <- folder.ParentProject.MoveOutside(Folder folder).ToSelection()
+        | Selection.File file -> nm.Selected <- file.ParentProject.MoveOutside(File file).ToSelection()
