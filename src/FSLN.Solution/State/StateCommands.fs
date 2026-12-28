@@ -177,15 +177,15 @@ type StateCommands =
         | _ -> state.StatusLine <- "Files cannot be deleted in this mode."
 
     [<Extension>]
-    static member AddFile(state: State, args: string) : unit =
+    static member NewFile(state: State, args: string) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.AddFile(state, args)
         | _ -> state.StatusLine <- "Files cannot be added in this mode."
 
     [<Extension>]
-    static member RenameSelection(state: State, args: string) : unit =
+    static member Rename(state: State, args: string) : unit =
         match state.Mode with
-        | Mode.Normal nm -> nm.RenameSelection(state, args)
+        | Mode.Normal nm -> nm.Rename(state, args)
         | _ -> state.StatusLine <- "Files cannot be renamed in this mode."
 
     [<Extension>]
@@ -233,8 +233,8 @@ type StateCommands =
         | "reload_git" -> state.ReloadGit()
         | "reload_auto" -> state.AutoReload()
         | "delete" -> state.Delete()
-        | "add" when args <> "" -> state.AddFile(args)
-        | "move" when args <> "" -> state.RenameSelection(args)
+        | "add" when args <> "" -> state.NewFile(args)
+        | "rename" when args <> "" -> state.Rename(args)
         | "set" when args <> "" -> state.SetConfig(args)
         | "bind" when args <> "" -> state.SetBinding(args)
         | "bind_c" when args <> "" -> state.SetCommandBinding(args)

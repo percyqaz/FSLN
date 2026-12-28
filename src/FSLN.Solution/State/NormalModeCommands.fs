@@ -203,13 +203,20 @@ type NormalModeCommands =
         | _ -> ()
 
     [<Extension>]
-    static member RenameSelection(nm: NormalMode, state: State, args: string) : unit =
-        match nm.Selected with
-        | Selection.File file ->
-            match file.ParentProject.TryMove(file, args) with
-            | Ok() -> state.StatusLine <- "Moved file!"
+    static member Rename(nm: NormalMode, state: State, args: string) : unit =
+        let rename (item: FileTreeEntry) =
+            match item.ParentProject.Rename(item, args) with
+            | Ok(FileTreeEntry.File file) -> nm.Selected <- Selection.File(file)
+            | Ok(FileTreeEntry.Folder folder) ->
+                if state.Expanded.Contains(item.FullPath) then
+                    state.Expanded <- state.Expanded.Add(folder.FullPath)
+
+                nm.Selected <- Selection.Folder(folder)
             | Error reason -> state.StatusLine <- reason
-        // todo: support moving folders
+
+        match nm.Selected with
+        | Selection.File file -> rename(File file)
+        | Selection.Folder folder -> rename(Folder folder)
         | _ -> ()
 
     [<Extension>]
