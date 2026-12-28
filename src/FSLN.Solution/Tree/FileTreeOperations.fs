@@ -221,6 +221,28 @@ type FileTreeOperations =
         Ok(merge_folders(transformed, siblings))
 
     [<Extension>]
+    static member MoveIntoFolder
+        (project: ProjectFileTree, item: FileTreeEntry, folder: string)
+        : Result<FileTreeEntry, string> =
+        if not(validate_name(folder)) then
+            Error "Invalid name"
+        else
+            let siblings = item.Parent.Children
+            let pos = siblings.IndexOf(item)
+            let new_folder_path = item.Parent.FullFolderPath + "/" + folder
+
+            let new_folder =
+                {
+                    Name = folder
+                    FullPath = new_folder_path
+                    Children = ResizeArray()
+                    Parent = item.Parent
+                }
+
+            siblings.Insert(pos, Folder new_folder)
+            Ok(project.MoveInside(item))
+
+    [<Extension>]
     static member MoveInside(project: ProjectFileTree, item: FileTreeEntry) : FileTreeEntry =
         let siblings = item.Parent.Children
         let pos = siblings.IndexOf(item)

@@ -174,6 +174,22 @@ type NormalModeCommands =
         | Selection.File file -> file.ParentProject.NewFile(File file, args) |> after
 
     [<Extension>]
+    static member NewFolder(nm: NormalMode, state: State, args: string) : unit =
+        let inline after (result: Result<FileTreeEntry, string>) =
+            match result with
+            | Ok select_me ->
+                state.Expanded <- state.Expanded.Add(select_me.Parent.FullFolderPath)
+                nm.Selected <- select_me.ToSelection()
+                state.StatusLine <- "Created file!"
+            | Error reason -> state.StatusLine <- reason
+
+        match nm.Selected with
+        | Selection.Solution _
+        | Selection.Project _ -> ()
+        | Selection.Folder folder -> folder.ParentProject.MoveIntoFolder(Folder folder, args) |> after
+        | Selection.File file -> file.ParentProject.MoveIntoFolder(File file, args) |> after
+
+    [<Extension>]
     static member Delete(nm: NormalMode, state: State) : unit =
         let inline after (result: Result<FileTreeEntry, string>) =
             match result with

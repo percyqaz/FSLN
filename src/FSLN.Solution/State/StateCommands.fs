@@ -150,43 +150,49 @@ type StateCommands =
     static member MoveSelectionUp(state: State) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.MoveSelectionUp()
-        | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
+        | _ -> state.StatusLine <- "This mode is readonly."
 
     [<Extension>]
     static member MoveSelectionDown(state: State) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.MoveSelectionDown()
-        | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
+        | _ -> state.StatusLine <- "This mode is readonly."
 
     [<Extension>]
     static member MoveInside(state: State) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.MoveInside(state)
-        | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
+        | _ -> state.StatusLine <- "This mode is readonly."
 
     [<Extension>]
     static member MoveOutside(state: State) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.MoveOutside()
-        | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
+        | _ -> state.StatusLine <- "This mode is readonly."
 
     [<Extension>]
     static member Delete(state: State) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.Delete(state)
-        | _ -> state.StatusLine <- "Files cannot be deleted in this mode."
+        | _ -> state.StatusLine <- "This mode is readonly."
 
     [<Extension>]
     static member NewFile(state: State, args: string) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.NewFile(state, args)
-        | _ -> state.StatusLine <- "Files cannot be added in this mode."
+        | _ -> state.StatusLine <- "This mode is readonly."
+
+    [<Extension>]
+    static member NewFolder(state: State, args: string) : unit =
+        match state.Mode with
+        | Mode.Normal nm -> nm.NewFolder(state, args)
+        | _ -> state.StatusLine <- "This mode is readonly."
 
     [<Extension>]
     static member Rename(state: State, args: string) : unit =
         match state.Mode with
         | Mode.Normal nm -> nm.Rename(state, args)
-        | _ -> state.StatusLine <- "Files cannot be renamed in this mode."
+        | _ -> state.StatusLine <- "This mode is readonly."
 
     [<Extension>]
     static member Show(state: State, args: string) : unit =
@@ -235,6 +241,7 @@ type StateCommands =
         | "delete" -> state.Delete()
         | "add" when args <> "" -> state.NewFile(args)
         | "rename" when args <> "" -> state.Rename(args)
+        | "folder" when args <> "" -> state.NewFolder(args)
         | "set" when args <> "" -> state.SetConfig(args)
         | "bind" when args <> "" -> state.SetBinding(args)
         | "bind_c" when args <> "" -> state.SetCommandBinding(args)
