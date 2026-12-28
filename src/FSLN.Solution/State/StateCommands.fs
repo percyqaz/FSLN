@@ -161,7 +161,7 @@ type StateCommands =
     [<Extension>]
     static member MoveInside(state: State) : unit =
         match state.Mode with
-        | Mode.Normal nm -> nm.MoveInside()
+        | Mode.Normal nm -> nm.MoveInside(state)
         | _ -> state.StatusLine <- "Tree cannot be reordered in this mode."
 
     [<Extension>]

@@ -101,6 +101,11 @@ and FileTreeEntry =
         | File f -> f.Parent
         | Folder f -> f.Parent
 
+    member this.ParentProject =
+        match this with
+        | File f -> f.ParentProject
+        | Folder f -> f.ParentProject
+
     member this.WithParent(parent: Parent) : FileTreeEntry =
         match this with
         | File f -> File { f with Parent = parent }

@@ -43,13 +43,13 @@ type FileTreeReorderOperations =
         project.Save()
 
     [<Extension>]
-    static member MoveInside(project: ProjectFileTree, item: FileTreeEntry) : unit =
+    static member MoveInside(project: ProjectFileTree, item: FileTreeEntry) : FileTreeEntry =
         let siblings = item.Parent.Children
         let pos = siblings.IndexOf(item)
 
         if pos > 0 then
             match siblings.[pos - 1] with
-            | FileTreeEntry.File _ -> ()
+            | FileTreeEntry.File _ -> item
             | FileTreeEntry.Folder folder ->
 
             let get_new_full_path (move_file: FileTreeEntry) : string =
@@ -62,7 +62,7 @@ type FileTreeReorderOperations =
                     let new_full_path = get_new_full_path(FileTreeEntry.File(move_file))
 
                     match project.Guts with
-                    | FileSystem _ -> failwith "need to implement properly"
+                    | FileSystem _ -> ()
                     | FSharp _ ->
                         let project_item_element = move_file.ProjectItemElement.Value
                         project_item_element.Include <- project.IncludePath(new_full_path)
@@ -83,17 +83,21 @@ type FileTreeReorderOperations =
                     Folder new_folder
 
             siblings.RemoveAt(pos)
-            folder.Children.Add(transform_item(item, Parent.Folder(folder)))
+            let transformed = transform_item(item, Parent.Folder(folder))
+            folder.Children.Add(transformed)
 
             if pos < siblings.Count then
                 merge_folders_if_needed(siblings.[pos - 1], siblings.[pos], siblings)
 
             project.Save()
+            transformed
+        else
+            item
 
     [<Extension>]
-    static member MoveOutside(project: ProjectFileTree, item: FileTreeEntry) : unit =
+    static member MoveOutside(project: ProjectFileTree, item: FileTreeEntry) : FileTreeEntry =
         match item.Parent with
-        | Parent.Project _ -> ()
+        | Parent.Project _ -> item
         | Parent.Folder containing_folder ->
             let new_parent = containing_folder.Parent
 
@@ -109,7 +113,7 @@ type FileTreeReorderOperations =
                     let new_full_path = get_new_full_path(FileTreeEntry.File(move_file))
 
                     match project.Guts with
-                    | FileSystem _ -> failwith "need to implement properly"
+                    | FileSystem _ -> failwith "nyi"
                     | FSharp _ ->
                         let project_item_element = move_file.ProjectItemElement.Value
                         project_item_element.Include <- project.IncludePath(new_full_path)
@@ -144,7 +148,8 @@ type FileTreeReorderOperations =
 
                 new_siblings.Insert(new_pos, Folder after_folder)
 
-            new_siblings.Insert(new_pos, transform_item(item, new_parent))
+            let transformed = transform_item(item, new_parent)
+            new_siblings.Insert(new_pos, transformed)
 
             if pos > 0 then
                 let before_folder = { containing_folder with Children = ResizeArray() }
@@ -158,6 +163,7 @@ type FileTreeReorderOperations =
                 Directory.Delete(containing_folder.FullPath)
 
             project.Save()
+            transformed
 
     [<Extension>]
     static member MoveUp(project: ProjectFileTree, item: FileTreeEntry) : unit =

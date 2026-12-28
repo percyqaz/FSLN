@@ -194,17 +194,30 @@ type NormalModeCommands =
         | _ -> ()
 
     [<Extension>]
-    static member MoveInside(nm: NormalMode) : unit =
+    static member MoveInside(nm: NormalMode, state: State) : unit =
+        let inline move (item: FileTreeEntry) =
+            let moved = item.ParentProject.MoveInside(item)
+            state.Expanded <- state.Expanded.Add(moved.Parent.FullFolderPath)
+
+            match moved with
+            | Folder folder -> nm.Selected <- Selection.Folder(folder)
+            | File file -> nm.Selected <- Selection.File(file)
+
         match nm.Selected with
         | Selection.Solution _
         | Selection.Project _ -> ()
-        | Selection.Folder folder -> folder.ParentProject.MoveInside(Folder folder)
-        | Selection.File file -> file.ParentProject.MoveInside(File file)
+        | Selection.Folder folder -> move(Folder folder)
+        | Selection.File file -> move(File file)
 
     [<Extension>]
     static member MoveOutside(nm: NormalMode) : unit =
+        let inline move (item: FileTreeEntry) =
+            match item.ParentProject.MoveOutside(item) with
+            | Folder folder -> nm.Selected <- Selection.Folder(folder)
+            | File file -> nm.Selected <- Selection.File(file)
+
         match nm.Selected with
         | Selection.Solution _
         | Selection.Project _ -> ()
-        | Selection.Folder folder -> folder.ParentProject.MoveOutside(Folder folder)
-        | Selection.File file -> file.ParentProject.MoveOutside(File file)
+        | Selection.Folder folder -> move(Folder folder)
+        | Selection.File file -> move(File file)
