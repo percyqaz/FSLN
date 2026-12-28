@@ -88,7 +88,7 @@ type CommandBuffer() =
         handle_keymap_and_messages()
 
         while previous_buffer <> buffer do
-            if buffer.Length > ARBITRARY_BUFFER_LIMIT then
+            if buffer.Length > previous_buffer.Length && buffer.Length > ARBITRARY_BUFFER_LIMIT then
                 raise(BufferTooLongException(buffer))
             else
                 previous_buffer <- buffer
