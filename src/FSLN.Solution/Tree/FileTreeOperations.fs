@@ -33,6 +33,7 @@ type FileTreeOperations =
 
         new_reference
 
+    [<TailCall>]
     static let rec find_lowest_neighbor (parent: Parent) : FileTreeFile option =
         let children = parent.Children
 
