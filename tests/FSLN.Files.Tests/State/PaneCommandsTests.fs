@@ -30,3 +30,21 @@ type PaneCommandsTests() =
         let pane = Pane.Create(folder, false)
 
         Assert.That(pane.Add("docs/"), Is.EqualTo(Some "Already exists!"))
+
+    [<Test>]
+    member _.CopyFileStaysInThePanesFolder() : unit =
+        File.WriteAllText(Path.Combine(folder, "x.txt"), "contents")
+        let pane = Pane.Create(folder, false)
+        pane.TrySelectByName("x.txt")
+        pane.Copy("y.txt") |> ignore
+
+        Assert.That(File.Exists(Path.Combine(folder, "y.txt")), Is.True)
+
+    [<Test>]
+    member _.CopyFolderStaysInThePanesFolder() : unit =
+        Directory.CreateDirectory(Path.Combine(folder, "x")) |> ignore
+        let pane = Pane.Create(folder, false)
+        pane.TrySelectByName("x/")
+        pane.Copy("y") |> ignore
+
+        Assert.That(Directory.Exists(Path.Combine(folder, "y")), Is.True)

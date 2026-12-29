@@ -176,7 +176,7 @@ type PaneCommands =
             let path = Path.Combine(pane.Directory, file)
 
             try
-                FileSystem.CopyFile(path, new_name)
+                FileSystem.CopyFile(path, Path.Combine(pane.Directory, new_name))
                 pane.Refresh()
                 pane.TrySelectByName(new_name)
                 Some(sprintf "Copied '%s' -> '%s'" file new_name)
@@ -187,7 +187,7 @@ type PaneCommands =
             let path = Path.Combine(pane.Directory, folder)
 
             try
-                FileSystem.CopyDirectory(path, new_name)
+                FileSystem.CopyDirectory(path, Path.Combine(pane.Directory, new_name))
                 pane.Refresh()
                 pane.TrySelectByName(new_name + "/")
                 Some(sprintf "Copied '%s' -> '%s'" folder new_name)
