@@ -22,7 +22,17 @@ type private ShellExtensions =
             | Some(Folder f) -> f
             | None -> ""
 
-        command.Replace("$$", '\uFFFD'.ToString()).Replace("$NAME", name).Replace("$", full_path).Replace('\uFFFD', '$')
+        let git_path =
+            match state.ActivePane.GitStatus with
+            | Some status -> Path.GetRelativePath(status.RootPath, full_path)
+            | None -> ""
+
+        command
+            .Replace("$$", '\uFFFD'.ToString())
+            .Replace("$GITPATH", git_path)
+            .Replace("$NAME", name)
+            .Replace("$", full_path)
+            .Replace('\uFFFD', '$')
 
     [<Extension>]
     static member DispatchShell(state: State, command: string) : unit =
