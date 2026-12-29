@@ -132,7 +132,7 @@ type StateCommands =
 
         if not(pane.Open()) then
             match pane.Selected with
-            | Some(FileSystemEntry.File _) -> state.DispatchShell("$")
+            | Some(FileSystemEntry.File _) -> state.DispatchShell("\"$\"")
             | _ -> ()
 
     [<Extension>]
