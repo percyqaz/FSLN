@@ -91,11 +91,6 @@ and FileTreeEntry =
         | File f -> f.Name
         | Folder f -> f.Name
 
-    member this.WithName(name: string) : FileTreeEntry =
-        match this with
-        | File f -> File { f with Name = name }
-        | Folder f -> Folder { f with Name = name }
-
     member this.FullPath =
         match this with
         | File f -> f.FullPath

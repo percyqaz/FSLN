@@ -48,3 +48,13 @@ type FileTreeOperationsTests() =
         Assert.That(project.NewFile(selected, "0.cs").IsOk, Is.True)
         Assert.That(child_names project.Children, Is.EqualTo(box [ "a.cs"; "b.cs"; "c.cs"; "0.cs" ]))
         Assert.That(child_names (load_project()).Children, Is.EqualTo(box [ "a.cs"; "b.cs"; "c.cs"; "0.cs" ]))
+
+    [<Test>]
+    member _.RenamedFolderIsTheParentOfItsChildren() : unit =
+        let project = load(write_fsproj temp_dir [ "A.fs"; "Sub\B.fs"; "Sub\Inner\C.fs" ])
+
+        Assert.That(project.Rename(Folder(find_folder project.Children "Sub"), "Renamed").IsOk, Is.True)
+        let renamed = find_folder project.Children "Renamed"
+
+        for child in renamed.Children do
+            Assert.That((child.Parent = Parent.Folder(renamed)), Is.True)

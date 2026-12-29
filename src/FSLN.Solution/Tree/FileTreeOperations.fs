@@ -196,6 +196,9 @@ type FileTreeOperations =
 
             new_full_path + relative_to_root
 
+        let new_name_of (move_item: FileTreeEntry) : string =
+            if move_item.FullPath = item.FullPath then new_name else move_item.Name
+
         let rec transform_item (move: FileTreeEntry, parent: Parent) : FileTreeEntry =
             match move with
             | FileTreeEntry.File move_file ->
@@ -210,12 +213,19 @@ type FileTreeOperations =
                 Directory.CreateDirectory(Path.GetDirectoryName(new_full_path)) |> ignore
                 File.Move(move_file.FullPath, new_full_path)
 
-                FileTreeEntry.File({ move_file with FullPath = new_full_path; Parent = parent })
+                FileTreeEntry.File(
+                    { move_file with Name = new_name_of(move); FullPath = new_full_path; Parent = parent }
+                )
             | FileTreeEntry.Folder move_folder ->
                 let new_full_path = get_new_full_path(FileTreeEntry.Folder(move_folder))
 
                 let new_folder =
-                    { move_folder with FullPath = new_full_path; Parent = parent; Children = ResizeArray() }
+                    { move_folder with
+                        Name = new_name_of(move)
+                        FullPath = new_full_path
+                        Parent = parent
+                        Children = ResizeArray()
+                    }
 
                 for child in move_folder.Children do
                     new_folder.Children.Add(transform_item(child, Parent.Folder(new_folder)))
@@ -224,7 +234,7 @@ type FileTreeOperations =
 
         let siblings = item.Parent.Children
         let pos = siblings.IndexOf(item)
-        let transformed = transform_item(item, item.Parent).WithName(new_name)
+        let transformed = transform_item(item, item.Parent)
         siblings.RemoveAt(pos)
         siblings.Insert(pos, transformed)
         project.Save()
