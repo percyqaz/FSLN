@@ -16,7 +16,7 @@ type ViewStack =
     member this.Count: int = this.Views.Count
 
     member this.Current: View option =
-        if this.Views.Count = 0 then None else Some this.Views.[this.Views.Count - 1]
+        lock this.Views (fun () -> if this.Views.Count = 0 then None else Some this.Views.[this.Views.Count - 1])
 
     member this.PushAsync(config: ViewConfig, state: IState) : Task<View> =
         task {
@@ -41,7 +41,7 @@ type ViewStack =
                     Width = 0
                 }
 
-            this.Views.Add(view)
+            lock this.Views (fun () -> this.Views.Add(view))
             return view
         }
 
@@ -51,7 +51,7 @@ type ViewStack =
 
             while remaining > 0 && this.Views.Count > 0 do
                 let view = this.Views.[this.Views.Count - 1]
-                this.Views.RemoveAt(this.Views.Count - 1)
+                lock this.Views (fun () -> this.Views.RemoveAt(this.Views.Count - 1))
                 do! this.Tracker.Release(view.Left)
 
                 match view.Right with

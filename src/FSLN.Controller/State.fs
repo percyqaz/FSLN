@@ -23,9 +23,13 @@ type State =
         match this.Views.Current with
         | None -> this.Running <- false
         | Some view ->
-            view.InvalidateSize()
-            view.AutoResize() |> ignore
-            this.Render()
+            lock
+                this
+                (fun () ->
+                    view.InvalidateSize()
+                    view.AutoResize() |> ignore
+                    this.Render()
+                )
 
     member this.OpenViewAsync(config: ViewConfig) : Task =
         task {
@@ -102,8 +106,14 @@ type State =
                         | _ -> ()
 
                     match this.Views.Current with
-                    | Some view when view.AutoResize() -> this.Render()
-                    | _ -> ()
+                    | Some view ->
+                        lock
+                            this
+                            (fun () ->
+                                if view.AutoResize() then
+                                    this.Render()
+                            )
+                    | None -> ()
 
                 while not(this.CommandQueue.IsEmpty) do
                     match this.CommandQueue.TryDequeue() with
