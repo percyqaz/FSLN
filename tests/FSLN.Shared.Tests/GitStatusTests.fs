@@ -1,5 +1,8 @@
 namespace FSLN.Shared.Tests
 
+open System
+open System.Diagnostics
+open System.IO
 open FSLN.Shared
 open NUnit.Framework
 
@@ -71,3 +74,35 @@ type GitStatusTests() =
 
         Assert.That(status.Branch, Is.EqualTo(""))
         Assert.That(status.Files, Is.Empty)
+
+    [<Test>]
+    member _.FetchDoesNotWriteToTheIndex() : unit =
+        let folder =
+            Directory
+                .CreateDirectory(Path.Combine(Path.GetTempPath(), "fsln-tests", Guid.NewGuid().ToString("N")))
+                .FullName
+
+        let git (arguments: string) : unit =
+            use proc =
+                Process.Start(ProcessStartInfo("git", arguments, WorkingDirectory = folder))
+
+            proc.WaitForExit()
+            Assert.That(proc.ExitCode, Is.EqualTo(0))
+
+        let file = Path.Combine(folder, "a.txt")
+        let index = Path.Combine(folder, ".git", "index")
+        git "init -q"
+        File.WriteAllText(file, "contents")
+        git "add a.txt"
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-1.0))
+        let before = File.ReadAllBytes(index)
+
+        let fetched = GitStatus.Fetch(folder)
+        let after = File.ReadAllBytes(index)
+
+        for path in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories) do
+            File.SetAttributes(path, FileAttributes.Normal)
+
+        Directory.Delete(folder, true)
+        Assert.That(fetched.IsSome, Is.True)
+        Assert.That(after, Is.EqualTo(box before))

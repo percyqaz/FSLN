@@ -130,13 +130,14 @@ type GitStatus =
                 let start_info =
                     ProcessStartInfo(
                         "git",
-                        "status --ignore-submodules --no-renames --untracked-files=all --porcelain=v2 -z -b",
+                        "--no-optional-locks status --ignore-submodules --no-renames --untracked-files=all --porcelain=v2 -z -b",
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,
                         WorkingDirectory = current_directory
                     )
 
                 use proc = Process.Start(start_info)
+                proc.BeginErrorReadLine()
                 let output = proc.StandardOutput.ReadToEnd()
                 proc.WaitForExit()
                 if proc.ExitCode = 0 then Some(GitStatus.Parse(output, path_to_repo.Replace('\\', '/'))) else None
