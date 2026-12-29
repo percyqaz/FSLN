@@ -199,13 +199,17 @@ type PaneCommands =
     [<Extension>]
     static member Add(pane: Pane, name: string) : string option =
         try
-            if name.EndsWith('/') then
-                FileSystem.CreateDirectory(Path.Combine(pane.Directory, name.TrimEnd('/')))
-            else
-                File.Create(Path.Combine(pane.Directory, name)).Dispose()
+            let is_folder = name.EndsWith('/')
+            let path = Path.Combine(pane.Directory, name.TrimEnd('/'))
+            let already_exists = if is_folder then Directory.Exists(path) else File.Exists(path)
 
-            pane.Refresh()
-            pane.TrySelectByName(name)
-            Some(sprintf "Created '%s'" name)
+            if already_exists then
+                Some "Already exists!"
+            else
+                if is_folder then FileSystem.CreateDirectory(path) else File.Create(path).Dispose()
+
+                pane.Refresh()
+                pane.TrySelectByName(name)
+                Some(sprintf "Created '%s'" name)
         with err ->
             Some(err.Message)

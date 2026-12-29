@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="src/FSLN.Controller/FSLN.Controller.fsproj" />
   <Project Path="tests/FSLN.Controller.Tests/FSLN.Controller.Tests.fsproj" />
+  <Project Path="tests/FSLN.Files.Tests/FSLN.Files.Tests.fsproj" />
   <Project Path="tests/FSLN.Shared.Tests/FSLN.Shared.Tests.fsproj" />
   <Project Path="tests/FSLN.Solution.Tests/FSLN.Solution.Tests.fsproj" />
   <Project Path="src/FSLN.Files/FSLN.Files.fsproj" />
