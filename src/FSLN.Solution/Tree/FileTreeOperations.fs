@@ -355,9 +355,6 @@ type FileTreeOperations =
 
                 new_siblings.Insert(new_pos, Folder before_folder)
 
-            elif siblings.Count = 0 then
-                Directory.Delete(containing_folder.FullPath)
-
             project.Save()
             transformed
 
