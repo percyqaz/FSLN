@@ -14,8 +14,22 @@ type ShellCommandTests() =
 
         let start_info = ShellCommand.CreateStartInfo("echo \"a b\"")
         Assert.That(start_info.FileName, Is.EqualTo("cmd.exe"))
-        Assert.That(start_info.Arguments, Is.EqualTo("/c echo \"a b\""))
+        Assert.That(start_info.Arguments, Is.EqualTo("/s /c \"echo \"a b\"\""))
         Assert.That(start_info.ArgumentList.Count, Is.EqualTo(0))
+
+    [<Test>]
+    member _.WindowsKeepsQuotesAroundProgramAndArgument() : unit =
+        if not(OperatingSystem.IsWindows()) then
+            Assert.Ignore("Windows only")
+
+        let start_info = ShellCommand.CreateStartInfo("\"cmd.exe\" /c echo \"a b\"")
+        start_info.RedirectStandardOutput <- true
+        use child_process = System.Diagnostics.Process.Start(start_info)
+        let output = child_process.StandardOutput.ReadToEnd().TrimEnd()
+        child_process.WaitForExit()
+
+        Assert.That(child_process.ExitCode, Is.EqualTo(0))
+        Assert.That(output, Is.EqualTo("\"a b\""))
 
     [<Test>]
     member _.UnixPassesCommandAsOneArgument() : unit =

@@ -37,7 +37,7 @@ and Process =
         let pty_options =
             let app, command_line =
                 if OperatingSystem.IsWindows() then
-                    "cmd.exe", [| "/c"; config.Command |]
+                    "cmd.exe", [| "/s"; "/c"; "\"" + config.Command + "\"" |]
                 else
                     "/bin/sh", [| "-c"; config.Command |]
 
