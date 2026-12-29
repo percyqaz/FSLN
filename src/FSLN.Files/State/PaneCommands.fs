@@ -44,6 +44,8 @@ type PaneCommands =
     [<Extension>]
     static member Go(pane: Pane, path: string) : string option =
         let inline go_absolute (path: string) =
+            let path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path))
+
             if Directory.Exists(path) then
                 pane.ChangeDirectory(path, true)
                 None

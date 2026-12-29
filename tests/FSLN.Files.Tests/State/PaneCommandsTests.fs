@@ -48,3 +48,21 @@ type PaneCommandsTests() =
         pane.Copy("y") |> ignore
 
         Assert.That(Directory.Exists(Path.Combine(folder, "y")), Is.True)
+
+    [<Test>]
+    member _.GoToParentThenAscendReachesGrandparent() : unit =
+        let nested = Directory.CreateDirectory(Path.Combine(folder, "a", "b")).FullName
+        let pane = Pane.Create(nested, false)
+
+        Assert.That(pane.Go(".."), Is.EqualTo(None))
+        Assert.That(pane.Directory, Is.EqualTo(Path.Combine(folder, "a")))
+        pane.Ascend()
+        Assert.That(pane.Directory, Is.EqualTo(folder))
+
+    [<Test>]
+    member _.GoIgnoresTrailingSeparator() : unit =
+        let nested = Directory.CreateDirectory(Path.Combine(folder, "a")).FullName
+        let pane = Pane.Create(folder, false)
+
+        Assert.That(pane.Go(nested + "/"), Is.EqualTo(None))
+        Assert.That(pane.Directory, Is.EqualTo(nested))
