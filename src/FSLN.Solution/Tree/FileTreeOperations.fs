@@ -82,15 +82,15 @@ type FileTreeOperations =
             Error "Invalid name"
         else
 
-        let parent, insert_pos =
+        let parent =
             match selected with
-            | FileTreeEntry.File file ->
-                let siblings = file.Parent.Children
-                let insert_pos = siblings.IndexOf(File file) + 1
-                file.Parent, insert_pos
-            | FileTreeEntry.Folder folder ->
-                let insert_pos = folder.Children.Count
-                Parent.Folder(folder), insert_pos
+            | FileTreeEntry.File file -> file.Parent
+            | FileTreeEntry.Folder folder -> Parent.Folder(folder)
+
+        let insert_pos =
+            match project.Guts, selected with
+            | FSharp _, FileTreeEntry.File _ -> parent.Children.IndexOf(selected) + 1
+            | _ -> parent.Children.Count
 
         let new_full_path = parent.FullFolderPath + "/" + name
 
@@ -103,7 +103,12 @@ type FileTreeOperations =
         let tree_item =
             match project.Guts with
             | FSharp fs ->
-                match find_lowest_neighbor(parent) |> Option.bind _.ProjectItemElement with
+                let neighbor =
+                    match selected with
+                    | FileTreeEntry.File file -> Some file
+                    | FileTreeEntry.Folder _ -> find_lowest_neighbor(parent)
+
+                match neighbor |> Option.bind _.ProjectItemElement with
                 | Some insert_after ->
                     let new_item =
                         fs.RootElement.CreateItemElement("Compile", project.IncludePath(new_full_path))
@@ -131,6 +136,11 @@ type FileTreeOperations =
         | Error reason -> Error reason
         | Ok item ->
             parent.Children.Insert(insert_pos, File item)
+
+            match project.Guts with
+            | FileSystem fs -> fs.Ordering.StorePreservingOrder(parent.Children |> Seq.map _.FullPath)
+            | FSharp _ -> ()
+
             project.Save()
             Ok item
 
