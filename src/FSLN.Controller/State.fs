@@ -15,6 +15,7 @@ type State =
             ProcessTracker: ProcessTracker
             CommandQueue: ConcurrentQueue<PipeCommand>
             Views: ViewStack
+            Keymap: Keymap
             mutable StatusLine: string
             CommandBuffer: CommandBuffer
         }
@@ -56,46 +57,54 @@ type State =
                 | None -> ()
             )
 
+    member private this.HandleKey(view: View, key: ConsoleKeyInfo) : unit =
+        let alt = key.Modifiers &&& ConsoleModifiers.Alt <> ConsoleModifiers.None
+
+        match key.KeyChar with
+        | ';' when alt -> this.CommandBuffer.AddKey(ConsoleKeyInfo(':', ConsoleKey.OemComma, false, false, false))
+        | _ when this.CommandBuffer.ToString() <> "" -> this.CommandBuffer.AddKey(key)
+        | 'h' when alt && view.Right.IsSome -> view.FocusedPane <- LeftPane
+        | 'l' when alt && view.Right.IsSome -> view.FocusedPane <- RightPane
+        | _ -> view.Focused.SendKey(key)
+
+        if this.CommandBuffer.ToString() <> "" then
+            this.CommandBuffer.Dispatch(
+                (fun msg ->
+                    this
+                        .DispatchCommandAsync(
+                            msg.Substring(1),
+                            this.Views.Current |> Option.exists(fun view -> view.FocusedPane = RightPane)
+                        )
+                        .GetAwaiter()
+                        .GetResult()
+                ),
+                this.Keymap
+            )
+
+    member private this.ReadInput(view: View) : unit =
+        let is_current () =
+            this.Views.Current |> Option.exists(fun current -> obj.ReferenceEquals(current, view))
+
+        let mutable reading = Console.KeyAvailable
+
+        if reading then
+            while reading do
+                this.HandleKey(view, Console.ReadKey(true))
+                reading <- Console.KeyAvailable && is_current() && view.Focused.State.IsRunning
+
+            this.Render()
+
     member this.RunAsync(starting_view: string) : Task =
 
         let main_loop () =
             task {
-                let empty_keymap = Keymap()
-
                 match this.Views.Current with
                 | None -> ()
                 | Some current_view ->
                     current_view.Left.UpdateState()
                     current_view.Right |> Option.iter(_.UpdateState())
 
-                    if Console.KeyAvailable then
-                        let key = Console.ReadKey(true)
-                        let alt = key.Modifiers &&& ConsoleModifiers.Alt <> ConsoleModifiers.None
-
-                        match key.KeyChar with
-                        | ';' when alt ->
-                            this.CommandBuffer.AddKey(ConsoleKeyInfo(':', ConsoleKey.OemComma, false, false, false))
-                        | _ when this.CommandBuffer.ToString() <> "" -> this.CommandBuffer.AddKey(key)
-                        | 'h' when alt && current_view.Right.IsSome -> current_view.FocusedPane <- LeftPane
-                        | 'l' when alt && current_view.Right.IsSome ->
-                            current_view.FocusedPane <- if current_view.Right.IsSome then RightPane else LeftPane
-                        | _ -> current_view.Focused.SendKey(key)
-
-                        this.Render()
-
-                    if this.CommandBuffer.ToString() <> "" then
-                        this.CommandBuffer.Dispatch(
-                            (fun msg ->
-                                this
-                                    .DispatchCommandAsync(
-                                        msg.Substring(1),
-                                        this.Views.Current |> Option.exists(fun view -> view.FocusedPane = RightPane)
-                                    )
-                                    .GetAwaiter()
-                                    .GetResult()
-                            ),
-                            empty_keymap
-                        )
+                    this.ReadInput(current_view)
 
                     if current_view.Left.State.IsExited then
                         do! this.HandleCloseAsync(snd current_view.Config.Left)
@@ -229,6 +238,7 @@ type State =
                     Views = ViewStack.Create(tracker)
                     CommandQueue = ConcurrentQueue()
                     StatusLine = ""
+                    Keymap = Keymap()
                     CommandBuffer = CommandBuffer()
                 }
 
