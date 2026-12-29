@@ -7,6 +7,7 @@ open System.Text
 
 type PipeClient private (pipe: NamedPipeClientStream, writer: StreamWriter) =
     static member val PipeNameVariable: string = "FSLN_PIPE"
+    static member val PaneIdVariable: string = "FSLN_PANE"
 
     member this.SendMessage(message: string) : unit =
         if message.Contains('\r') || message.Contains('\n') then
@@ -31,7 +32,13 @@ type PipeClient private (pipe: NamedPipeClientStream, writer: StreamWriter) =
             let reader = new StreamReader(pipe, encoding, false, 1024, true)
             let writer = new StreamWriter(pipe, encoding, 1024, true)
 
-            writer.WriteLine(Environment.ProcessId)
+            let source_id =
+                match Environment.GetEnvironmentVariable(PipeClient.PaneIdVariable) with
+                | null
+                | "" -> Environment.ProcessId.ToString()
+                | pane_id -> pane_id
+
+            writer.WriteLine(source_id)
             writer.Flush()
 
             let confirmation = reader.ReadLine()

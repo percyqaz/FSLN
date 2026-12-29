@@ -127,11 +127,7 @@ type State =
                 while not(this.CommandQueue.IsEmpty) do
                     match this.CommandQueue.TryDequeue() with
                     | true, cmd ->
-                        let is_right =
-                            this.Views.Current
-                            |> Option.exists(fun view ->
-                                view.Right |> Option.exists(fun right -> right.Pty.Pid = cmd.SourcePID)
-                            )
+                        let is_right = this.Views.Current |> Option.exists(_.IsRightPane(cmd.SourceId))
 
                         do! this.DispatchCommandAsync(cmd.Command, is_right)
                     | false, _ -> ()

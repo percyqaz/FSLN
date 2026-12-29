@@ -19,10 +19,12 @@ type PipeCommandServerTests() =
         server.StartAsync().Wait()
 
         let previous = Environment.GetEnvironmentVariable(PipeClient.PipeNameVariable)
+        let previous_pane = Environment.GetEnvironmentVariable(PipeClient.PaneIdVariable)
         let mutable connected_client: PipeClient option = None
 
         try
             Environment.SetEnvironmentVariable(PipeClient.PipeNameVariable, pipe_name)
+            Environment.SetEnvironmentVariable(PipeClient.PaneIdVariable, "test-pane")
 
             let mutable result = PipeClient.TryConnectFromEnvironment()
             let mutable attempt = 1
@@ -39,9 +41,10 @@ type PipeCommandServerTests() =
                 client.SendMessage("echo hi")
                 Assert.That(received.Task.Wait(5000), Is.True)
                 Assert.That(received.Task.Result.Command, Is.EqualTo("echo hi"))
-                Assert.That(received.Task.Result.SourcePID, Is.EqualTo(Environment.ProcessId))
+                Assert.That(received.Task.Result.SourceId, Is.EqualTo("test-pane"))
         finally
             Environment.SetEnvironmentVariable(PipeClient.PipeNameVariable, previous)
+            Environment.SetEnvironmentVariable(PipeClient.PaneIdVariable, previous_pane)
 
             match connected_client with
             | Some client -> (client :> IDisposable).Dispose()

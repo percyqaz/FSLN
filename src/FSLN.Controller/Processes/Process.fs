@@ -23,6 +23,7 @@ type IState =
 
 and Process =
     {
+        Id: string
         Config: ProcessConfig
         Terminal: Terminal
         Pty: IPtyConnection
@@ -33,6 +34,7 @@ and Process =
 
     static member StartAsync(config: ProcessConfig) : Task<Process> =
         let cols, rows = 64, 32
+        let id = Guid.NewGuid().ToString()
 
         let pty_options =
             let app, command_line =
@@ -44,6 +46,7 @@ and Process =
             let env = Dictionary()
             env.["TERM"] <- "xterm-256color"
             env.["COLORTERM"] <- "truecolor"
+            env.[FSLN.Shared.PipeClient.PaneIdVariable] <- id
 
             match Environment.GetEnvironmentVariable(FSLN.Shared.PipeClient.PipeNameVariable) with
             | null -> ()
@@ -95,6 +98,7 @@ and Process =
 
             return
                 {
+                    Id = id
                     Config = config
                     Terminal = terminal
                     Pty = pty

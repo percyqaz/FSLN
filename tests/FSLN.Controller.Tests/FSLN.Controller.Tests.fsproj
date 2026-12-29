@@ -22,6 +22,7 @@
     <Compile Include="PipeCommandServerTests.fs" />
     <Compile Include="Processes\ProcessTrackerTests.fs" />
     <Compile Include="ViewStackTests.fs" />
+    <Compile Include="ViewTests.fs" />
   </ItemGroup>
 
 </Project>

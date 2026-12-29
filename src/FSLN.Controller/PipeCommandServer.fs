@@ -8,7 +8,7 @@ open System.Text
 open System.Threading
 open System.Threading.Tasks
 
-type PipeCommand = { SourcePID: int; Command: string }
+type PipeCommand = { SourceId: string; Command: string }
 
 type PipeCommandServer(name: string) =
     let active_pipes = ConcurrentDictionary<Guid, NamedPipeServerStream>()
@@ -28,11 +28,10 @@ type PipeCommandServer(name: string) =
                     use reader = new StreamReader(pipe, UTF8Encoding(false), false, 1024, true)
                     use writer = new StreamWriter(pipe, UTF8Encoding(false), 1024, true)
 
-                    let! pid_message = reader.ReadLineAsync(token)
-                    let mutable pid = 0
+                    let! source_id = reader.ReadLineAsync(token)
 
-                    if not(Int32.TryParse(pid_message, &pid)) then
-                        raise(InvalidDataException("invalid pid"))
+                    if String.IsNullOrWhiteSpace(source_id) then
+                        raise(InvalidDataException("missing source id"))
 
                     writer.WriteLine()
                     do! writer.FlushAsync(token)
@@ -45,7 +44,7 @@ type PipeCommandServer(name: string) =
                         if isNull command then
                             reading <- false
                         else
-                            command_ev.Trigger({ SourcePID = pid; Command = command })
+                            command_ev.Trigger({ SourceId = source_id; Command = command })
                 with
                 | :? InvalidDataException
                 | :? OperationCanceledException

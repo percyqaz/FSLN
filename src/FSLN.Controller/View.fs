@@ -36,6 +36,9 @@ type View =
         | RightPane, Some right -> right
         | _ -> this.Left
 
+    member this.IsRightPane(process_id: string) : bool =
+        this.Right |> Option.exists(fun right -> right.Id = process_id)
+
     member this.GetDimensions() : TerminalDimensions =
         let width = max 2 Console.WindowWidth
         let height = max 2 Console.WindowHeight
