@@ -36,7 +36,7 @@ type FileTreeOperationsTests() =
             let guts =
                 {
                     ProjectFilePath = Path.normalise(System.IO.Path.Combine(temp_dir, ".fslnorder"))
-                    BaseDirectory = temp_dir
+                    BaseDirectory = Path.normalise(temp_dir)
                     Ordering = ordering
                 }
 
@@ -58,3 +58,31 @@ type FileTreeOperationsTests() =
 
         for child in renamed.Children do
             Assert.That((child.Parent = Parent.Folder(renamed)), Is.True)
+
+    [<TestCase("", "")>]
+    [<TestCase("src", "src/")>]
+    [<TestCase("src/", "src/")>]
+    member _.VirtualProjectOperationsStayInItsFolder(project_folder: string, expected_prefix: string) : unit =
+        let fsln_folder = System.IO.Path.Combine(temp_dir, ".fsln")
+        let base_folder = System.IO.Path.Combine(temp_dir, project_folder)
+        System.IO.Directory.CreateDirectory(fsln_folder) |> ignore
+        System.IO.Directory.CreateDirectory(base_folder) |> ignore
+        System.IO.File.WriteAllText(System.IO.Path.Combine(fsln_folder, "Test.fslnproj"), project_folder)
+        System.IO.File.WriteAllText(System.IO.Path.Combine(base_folder, "a.txt"), "")
+        System.IO.File.WriteAllText(System.IO.Path.Combine(base_folder, "b.txt"), "")
+
+        let workspace = Workspace.CreateBasedOnFslnFolder(temp_dir)
+        let project = workspace.ReloadSolution().Projects.[0]
+        let expected_path = Path.normalise(temp_dir) + "/" + expected_prefix
+
+        match project.NewFile(File(find_file project.Children "a.txt"), "new.txt") with
+        | Ok file -> Assert.That(file.FullPath, Is.EqualTo(expected_path + "new.txt"))
+        | Error reason -> Assert.Fail(reason)
+
+        match project.MoveIntoFolder(File(find_file project.Children "a.txt"), "docs") with
+        | Ok file -> Assert.That(file.FullPath, Is.EqualTo(expected_path + "docs/a.txt"))
+        | Error reason -> Assert.Fail(reason)
+
+        let reloaded = workspace.ReloadSolution().Projects.[0]
+        Assert.That(child_names reloaded.Children, Is.EquivalentTo([ "docs/"; "b.txt"; "new.txt" ]))
+        Assert.That(child_names (find_folder reloaded.Children "docs").Children, Is.EqualTo(box [ "a.txt" ]))

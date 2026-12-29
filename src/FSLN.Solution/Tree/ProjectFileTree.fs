@@ -11,7 +11,7 @@ type Parent =
 
     member this.FullFolderPath =
         match this with
-        | Project project -> Path.get_directory_name(project.FullPath)
+        | Project project -> project.Guts.BaseDirectory
         | Folder folder -> folder.FullPath
 
     member this.Children =

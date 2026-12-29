@@ -11,7 +11,9 @@ type FileSystemProject =
 
     static member CreateFromFslnproj(workspace: Workspace, file: string) : FileSystemProject =
         let relative_path = File.ReadAllText(file).Trim()
-        let project_path = Path.normalise(Path.Combine(workspace.RootPath, relative_path))
+
+        let project_path =
+            Path.TrimEndingDirectorySeparator(Path.normalise(Path.Combine(workspace.RootPath, relative_path)))
 
         { ProjectFilePath = Path.normalise(file); BaseDirectory = project_path; Ordering = workspace.Ordering }
 
