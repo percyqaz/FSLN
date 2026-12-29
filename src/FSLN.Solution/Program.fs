@@ -24,8 +24,11 @@ let entry_point (config: string seq, workspace: Workspace) : unit =
             try
                 state.AddKey(input)
                 state.CommandBuffer.Dispatch(state.DispatchMessage, state.Keymap)
-            with error ->
-                state.StatusLine <- sprintf "Error: %s (try :reload)" error.Message
+            with
+            | BufferTooLongException _ as error ->
+                eprintfn "%s" error.Message
+                state.Running <- false
+            | error -> state.StatusLine <- sprintf "Error: %s (try :reload)" error.Message
         | false, _ ->
             try
                 state.ReloadGit()

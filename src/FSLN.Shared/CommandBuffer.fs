@@ -2,7 +2,9 @@ namespace FSLN.Shared
 
 open System
 
-exception BufferTooLongException of string
+exception BufferTooLongException of buffer: string with
+    override this.Message: string =
+        sprintf "Maybe a binding expands forever?: %s..." (this.buffer.Substring(0, 32))
 
 type CommandBuffer() =
 

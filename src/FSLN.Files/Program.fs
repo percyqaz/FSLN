@@ -18,8 +18,14 @@ let entry_point (working_directory: string, config: string seq) : unit =
 
         match input_thread.TryReadKey(2000) with
         | true, input ->
-            state.AddKey(input)
-            state.CommandBuffer.Dispatch(state.DispatchMessage, state.Keymap)
+            try
+                state.AddKey(input)
+                state.CommandBuffer.Dispatch(state.DispatchMessage, state.Keymap)
+            with
+            | BufferTooLongException _ as error ->
+                eprintfn "%s" error.Message
+                state.Running <- false
+            | error -> state.StatusLine <- sprintf "Error: %s" error.Message
         | false, _ -> state.Refresh()
 
     Console.Write(AnsiCodes.LeaveSecondScreen + AnsiCodes.CursorVisible)

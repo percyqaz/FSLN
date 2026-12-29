@@ -16,5 +16,6 @@
     <Compile Include="GitStatusTests.fs" />
     <Compile Include="PipeClientTests.fs" />
     <Compile Include="ShellCommandTests.fs" />
+    <Compile Include="CommandBufferTests.fs" />
   </ItemGroup>
 </Project>
