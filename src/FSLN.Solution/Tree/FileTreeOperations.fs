@@ -11,13 +11,20 @@ type FileTreeOperations =
         name.Trim().TrimEnd('.').Replace("..", "") = name
         && String.forall (fun c -> Char.IsAsciiLetterOrDigit(c) || c = '.' || c = '_' || c = ' ') name
 
-    static let merge_folders (ref: FileTreeEntry, siblings: ResizeArray<FileTreeEntry>) : FileTreeEntry =
-        let try_merge (entry_a: FileTreeEntry, entry_b: FileTreeEntry) : bool =
+    static let rec merge_folders (ref: FileTreeEntry, siblings: ResizeArray<FileTreeEntry>) : FileTreeEntry =
+
+        let try_merge (entry_a: FileTreeEntry, entry_b: FileTreeEntry) : FileTreeFolder option =
             match entry_a, entry_b with
             | Folder a, Folder b when a.FullPath = b.FullPath ->
-                a.Children.AddRange(b.Children |> Seq.map _.WithParent(Parent.Folder(a)))
-                siblings.Remove(entry_b)
-            | _ -> false
+                for child in b.Children do
+                    match child with
+                    | File file -> file.Parent <- Parent.Folder(a)
+                    | Folder folder -> folder.Parent <- Parent.Folder(a)
+
+                a.Children.AddRange(b.Children)
+                siblings.Remove(entry_b) |> ignore
+                Some a
+            | _ -> None
 
         let mutable new_reference = ref
         let mutable i = 0
@@ -25,11 +32,13 @@ type FileTreeOperations =
         while i + 1 < siblings.Count do
             let upper, lower = siblings.[i], siblings.[i + 1]
 
-            if try_merge(upper, lower) then
+            match try_merge(upper, lower) with
+            | Some merged_folder ->
                 if lower = ref then
                     new_reference <- upper
-            else
-                i <- i + 1
+                else
+                    new_reference <- merge_folders(new_reference, merged_folder.Children)
+            | None -> i <- i + 1
 
         new_reference
 
@@ -220,7 +229,7 @@ type FileTreeOperations =
                 let new_full_path = get_new_full_path(FileTreeEntry.Folder(move_folder))
 
                 let new_folder =
-                    { move_folder with
+                    {
                         Name = new_name_of(move)
                         FullPath = new_full_path
                         Parent = parent
@@ -360,7 +369,8 @@ type FileTreeOperations =
                 let after_folder = { containing_folder with Children = ResizeArray() }
 
                 for i = pos + 1 to siblings.Count - 1 do
-                    after_folder.Children.Add(siblings.[i].WithParent(Parent.Folder(after_folder)))
+                    siblings.[i].Parent <- Parent.Folder(after_folder)
+                    after_folder.Children.Add(siblings.[i])
 
                 new_siblings.Insert(new_pos, Folder after_folder)
 
@@ -371,7 +381,8 @@ type FileTreeOperations =
                 let before_folder = { containing_folder with Children = ResizeArray() }
 
                 for i = 0 to pos - 1 do
-                    before_folder.Children.Add(siblings.[i].WithParent(Parent.Folder(before_folder)))
+                    siblings.[i].Parent <- Parent.Folder(before_folder)
+                    before_folder.Children.Add(siblings.[i])
 
                 new_siblings.Insert(new_pos, Folder before_folder)
 

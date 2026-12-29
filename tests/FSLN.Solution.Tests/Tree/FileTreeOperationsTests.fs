@@ -86,3 +86,22 @@ type FileTreeOperationsTests() =
         let reloaded = workspace.ReloadSolution().Projects.[0]
         Assert.That(child_names reloaded.Children, Is.EquivalentTo([ "docs/"; "b.txt"; "new.txt" ]))
         Assert.That(child_names (find_folder reloaded.Children "docs").Children, Is.EqualTo(box [ "a.txt" ]))
+
+    [<Test>]
+    member _.MergingFoldersKeepsNestedParentsCorrect() : unit =
+        let project = load(write_fsproj temp_dir [ "Sub\One\A.fs"; "X.fs"; "Sub\Two\B.fs" ])
+
+        project.MoveDown(File(find_file project.Children "X.fs")) |> ignore
+        Assert.That(child_names project.Children, Is.EqualTo(box [ "Sub/"; "X.fs" ]))
+        let merged = find_folder project.Children "Sub"
+        let nested = find_folder merged.Children "Two"
+        Assert.That((nested.Parent = Parent.Folder(merged)), Is.True)
+        Assert.That(((find_file nested.Children "B.fs").Parent = Parent.Folder(nested)), Is.True)
+
+    [<Test>]
+    member _.MoveIntoFolderReturnsItemInMergedFolder() : unit =
+        let project = load(write_fsproj temp_dir [ "Sub\A.fs"; "B.fs"; "C.fs" ])
+
+        match project.MoveIntoFolder(File(find_file project.Children "B.fs"), "Sub") with
+        | Ok moved -> Assert.That((find_folder project.Children "Sub").Children.Contains(moved), Is.True)
+        | Error reason -> Assert.Fail(reason)

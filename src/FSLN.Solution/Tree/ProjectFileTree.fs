@@ -19,12 +19,12 @@ type Parent =
         | Project project -> project.Children
         | Folder folder -> folder.Children
 
-and FileTreeFile =
+and [<ReferenceEquality>] FileTreeFile =
     {
-        Name: string
-        FullPath: string
-        ProjectItemElement: ProjectItemElement option
-        Parent: Parent
+        mutable Name: string
+        mutable FullPath: string
+        mutable Parent: Parent
+        mutable ProjectItemElement: ProjectItemElement option
     }
 
     member this.ParentProject: ProjectFileTree =
@@ -32,12 +32,12 @@ and FileTreeFile =
         | Parent.Folder parent_folder -> parent_folder.ParentProject
         | Parent.Project parent_project -> parent_project
 
-and FileTreeFolder =
+and [<ReferenceEquality>] FileTreeFolder =
     {
-        Name: string
-        FullPath: string
+        mutable Name: string
+        mutable FullPath: string
+        mutable Parent: Parent
         Children: ResizeArray<FileTreeEntry>
-        Parent: Parent
     }
 
     member this.EnumerateFiles() : FileTreeFile seq =
@@ -67,30 +67,40 @@ and FileTreeEntry =
     | File of FileTreeFile
     | Folder of FileTreeFolder
 
-    member this.Name =
-        match this with
-        | File f -> f.Name
-        | Folder f -> f.Name
+    member this.Name
+        with get () =
+            match this with
+            | File f -> f.Name
+            | Folder f -> f.Name
+        and set (v: string) =
+            match this with
+            | File f -> f.Name <- v
+            | Folder f -> f.Name <- v
 
-    member this.FullPath =
-        match this with
-        | File f -> f.FullPath
-        | Folder f -> f.FullPath
+    member this.FullPath
+        with get () =
+            match this with
+            | File f -> f.FullPath
+            | Folder f -> f.FullPath
+        and set (v: string) =
+            match this with
+            | File f -> f.FullPath <- v
+            | Folder f -> f.FullPath <- v
 
-    member this.Parent =
-        match this with
-        | File f -> f.Parent
-        | Folder f -> f.Parent
+    member this.Parent
+        with get () =
+            match this with
+            | File f -> f.Parent
+            | Folder f -> f.Parent
+        and set (v: Parent) =
+            match this with
+            | File f -> f.Parent <- v
+            | Folder f -> f.Parent <- v
 
     member this.ParentProject =
         match this with
         | File f -> f.ParentProject
         | Folder f -> f.ParentProject
-
-    member this.WithParent(parent: Parent) : FileTreeEntry =
-        match this with
-        | File f -> File { f with Parent = parent }
-        | Folder f -> Folder { f with Parent = parent }
 
 and ProjectFileTree =
     {
