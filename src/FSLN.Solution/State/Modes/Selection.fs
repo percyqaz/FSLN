@@ -23,13 +23,6 @@ type Selection =
         | Project project -> project.FullPath
         | Solution solution -> solution.FullPath
 
-    member this.ToParent() : Parent option =
-        match this with
-        | File file -> Some file.Parent
-        | Folder folder -> Some(Parent.Folder(folder))
-        | Project project -> Some(Parent.Project(project))
-        | Solution _ -> None
-
     [<Extension>]
     static member ToSelection(parent: Parent) : Selection =
         match parent with

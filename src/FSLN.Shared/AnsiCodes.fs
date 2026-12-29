@@ -1,4 +1,4 @@
-﻿namespace FSLN.Shared
+namespace FSLN.Shared
 
 open System.Drawing
 open System.Runtime.CompilerServices

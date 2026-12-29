@@ -19,7 +19,6 @@ module Path =
 
         if current_path = null then None else Some(current_path)
 
-    let find_git_repo_root () = walk_tree_specific_folder(".git")
     let find_fsln_workspace_root () = walk_tree_specific_folder(".fsln")
 
     let walk_tree_specific_filetypes (targets: string array) : string option =
