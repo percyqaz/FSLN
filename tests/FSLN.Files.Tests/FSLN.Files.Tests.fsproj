@@ -20,6 +20,7 @@
     <Compile Include="State\TestFolder.fs" />
     <Compile Include="State\ShellExtensionsTests.fs" />
     <Compile Include="State\PaneCommandsTests.fs" />
+    <Compile Include="State\StateCommandsTests.fs" />
   </ItemGroup>
 
 </Project>
