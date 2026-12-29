@@ -20,6 +20,7 @@
     <Compile Include="Helpers\TestProject.fs" />
     <Compile Include="Workspace\OrderFileTests.fs" />
     <Compile Include="Tree\FileTreeOperationsTests.fs" />
+    <Compile Include="Tree\WorkspaceLoaderTests.fs" />
   </ItemGroup>
 
 </Project>

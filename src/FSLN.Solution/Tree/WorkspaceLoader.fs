@@ -146,7 +146,7 @@ type WorkspaceLoader =
 
         for item_group in project_guts.RootElement.ItemGroups do
             for element in item_group.Items do
-                if is_relevant_element(element) then
+                if element.Include <> "" && is_relevant_element(element) then
                     add_element(element)
 
         project
