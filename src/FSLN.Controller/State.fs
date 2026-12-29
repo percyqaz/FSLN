@@ -200,7 +200,10 @@ type State =
                 | Error reason -> this.StatusLine <- reason
                 | Ok view -> do! this.OpenViewAsync(view)
             | "atop" ->
-                match this.Config.ResolveViewConfig(this.Views.Current |> Option.map _.Config, args + " | .") with
+                let has_right_pane = this.Views.Current |> Option.exists _.Right.IsSome
+                let expr = if has_right_pane then args + " | ." else args
+
+                match this.Config.ResolveViewConfig(this.Views.Current |> Option.map _.Config, expr) with
                 | Error reason -> this.StatusLine <- reason
                 | Ok view -> do! this.OpenViewAsync(view)
             | _ -> this.StatusLine <- sprintf "Unrecognised command: '%s'" cmd
