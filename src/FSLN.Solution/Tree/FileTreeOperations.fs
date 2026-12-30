@@ -316,7 +316,8 @@ type FileTreeOperations =
             let transformed = transform_item(item, Parent.Folder(folder))
             folder.Children.Add(transformed)
             project.Save()
-            merge_folders(transformed, siblings)
+            Path.delete_empty_folders(project.Guts.BaseDirectory)
+            merge_folders(merge_folders(transformed, folder.Children), siblings)
         else
             item
 
@@ -389,7 +390,7 @@ type FileTreeOperations =
 
             project.Save()
             Path.delete_empty_folders(project.Guts.BaseDirectory)
-            transformed
+            merge_folders(transformed, new_siblings)
 
     [<Extension>]
     static member MoveUp(project: ProjectFileTree, item: FileTreeEntry) : FileTreeEntry =

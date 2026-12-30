@@ -306,3 +306,81 @@ type FileTreeOperationsTests() =
         // Assert
         state.AssertFsprojState(expected_proj)
         state.AssertView(expected_view)
+
+    [<Test>]
+    member _.MoveInside_MergesFolders() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj(
+                    "Project",
+                    _.WithFolder("Sub", _.WithFolder("Inner", _.WithFile("A.fs")))
+                        .WithFolder("Inner", _.WithFile("B.fs"))
+                        .WithFile("C.fs")
+                )
+                .Load(temp_dir)
+
+        let expected_proj =
+            FsprojStateBuilder("Project")
+                .WithFolder("Sub", _.WithFolder("Inner", _.WithFile("A.fs").WithFile("B.fs")))
+                .WithFile("C.fs")
+                .Build()
+
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithExpandedFolder(
+                        "Sub",
+                        _.WithExpandedFolder("Inner", _.WithFile("A.fs").WithFile("B.fs")).Selected()
+                    )
+                        .WithFile("C.fs")
+                )
+                .Build()
+
+        // Act
+        state.ExpandAll()
+        state.Select("B.fs")
+        state.NavigateOut()
+        state.MoveInside()
+
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertView(expected_view)
+
+    [<Test>]
+    member _.MoveOutside_MergesFolders() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj(
+                    "Project",
+                    _.WithFolder("Sub", _.WithFolder("Inner", _.WithFile("A.fs")))
+                        .WithFolder("Inner", _.WithFile("B.fs"))
+                        .WithFile("C.fs")
+                )
+                .Load(temp_dir)
+
+        let expected_proj =
+            FsprojStateBuilder("Project")
+                .WithFolder("Inner", _.WithFile("A.fs").WithFile("B.fs"))
+                .WithFile("C.fs")
+                .Build()
+
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithExpandedFolder("Inner", _.WithFile("A.fs").WithFile("B.fs")).Selected().WithFile("C.fs")
+                )
+                .Build()
+
+        // Act
+        state.ExpandAll()
+        state.Select("A.fs")
+        state.NavigateOut()
+        state.MoveOutside()
+
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertView(expected_view)
