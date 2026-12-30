@@ -122,9 +122,15 @@ type FileTreeOperationsTests() =
                 .Build()
 
         let expected_view =
-            StateViewBuilder("Workspace").WithCollapsedProject("Project").Build()
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithExpandedFolder("Sub", _.WithFile("A.fs")).WithFile("B.fs").WithFile("C.fs")
+                )
+                .Build()
 
         // Act
+        state.DispatchCommand("expand_all")
 
         // Assert
         state.AssertFsprojState(expected_proj)
