@@ -15,7 +15,10 @@ type View(state: State) =
         Pane.SplitDirectoryChanged.Publish.Add(fun () -> split_view.ScrollToTop())
 
     member this.Transform(pane: Pane) : string -> string =
-        if pane.IsMain then (fun s -> s + "\n") else (fun s -> AnsiCodes.CursorRight(pane_width) + s + "\n")
+        if pane.IsMain then
+            (fun s -> s + "\n")
+        else
+            (fun s -> AnsiCodes.CursorRight(pane_width).ClearRestOfLine() + s + "\n")
 
     member this.RenderEntry(pane: Pane, entry: FileSystemEntry) : string =
         match entry with
