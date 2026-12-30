@@ -2,9 +2,9 @@ namespace FSLN.Solution.Tests
 
 open System
 
-type IFileBuilder =
-    abstract member WithFile: string -> IFileBuilder
-    abstract member WithFolder: string * (IFileBuilder -> 'T) -> IFileBuilder
+type IFsprojStateBuilder =
+    abstract member WithFile: string -> IFsprojStateBuilder
+    abstract member WithFolder: string * (IFsprojStateBuilder -> 'T) -> IFsprojStateBuilder
 
 type FsprojStateBuilder(name: string) =
 
@@ -16,14 +16,14 @@ type FsprojStateBuilder(name: string) =
 
     do validate_name(name)
 
-    let rec relative_builder (prefix: string) : IFileBuilder =
-        { new IFileBuilder with
-            override this.WithFile(name: string) : IFileBuilder =
+    let rec relative_builder (prefix: string) : IFsprojStateBuilder =
+        { new IFsprojStateBuilder with
+            override this.WithFile(name: string) : IFsprojStateBuilder =
                 validate_name(name)
                 files.Add(prefix + name)
                 this
 
-            override this.WithFolder(name: string, f: IFileBuilder -> 'T) : IFileBuilder =
+            override this.WithFolder(name: string, f: IFsprojStateBuilder -> 'T) : IFsprojStateBuilder =
                 validate_name(name)
                 let inner = relative_builder(prefix + name + "/")
                 let _ = f(inner)
@@ -35,7 +35,7 @@ type FsprojStateBuilder(name: string) =
         files.Add(name)
         this
 
-    member this.WithFolder(name: string, f: IFileBuilder -> 'T) : FsprojStateBuilder =
+    member this.WithFolder(name: string, f: IFsprojStateBuilder -> 'T) : FsprojStateBuilder =
         validate_name(name)
         let inner = relative_builder(name + "/")
         let _ = f(inner)
@@ -43,6 +43,8 @@ type FsprojStateBuilder(name: string) =
 
     member this.Build() : FsprojState = { Name = name; Files = files }
 
-    interface IFileBuilder with
-        override this.WithFile(name: string) : IFileBuilder = this.WithFile(name)
-        override this.WithFolder<'T>(name: string, f: IFileBuilder -> 'T) : IFileBuilder = this.WithFolder(name, f)
+    interface IFsprojStateBuilder with
+        override this.WithFile(name: string) : IFsprojStateBuilder = this.WithFile(name)
+
+        override this.WithFolder<'T>(name: string, f: IFsprojStateBuilder -> 'T) : IFsprojStateBuilder =
+            this.WithFolder(name, f)

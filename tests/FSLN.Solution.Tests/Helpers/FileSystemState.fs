@@ -55,8 +55,7 @@ type FileSystemState =
     [<Extension>]
     static member GetFileSystemState(path: string) : FileSystemState = FileSystemState.ReadFromDirectory(path)
 
-    [<Extension>]
-    static member AssertEqual(this: FileSystemState, other: FileSystemState) : unit =
+    member this.AssertEqual(other: FileSystemState) : unit =
         Assert.That(this, Is.EquivalentTo(other))
 
     interface IEnumerable<string> with
