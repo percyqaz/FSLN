@@ -35,3 +35,20 @@ module Path =
             current_path <- Path.GetDirectoryName(current_path)
 
         result
+
+    let is_ignored_folder (name: string) : bool =
+        name = "bin" || name = "obj" || name = ".git" || name = ".fsln"
+
+    let rec delete_empty_folders (path: string) : unit =
+        let options = EnumerationOptions(AttributesToSkip = FileAttributes.ReparsePoint)
+
+        for folder in Directory.GetDirectories(path, "*", options) do
+            if not(is_ignored_folder(Path.GetFileName(folder))) then
+                delete_empty_folders(folder)
+
+                try
+                    if Seq.isEmpty(Directory.EnumerateFileSystemEntries(folder)) then
+                        Directory.Delete(folder)
+                with
+                | :? IOException
+                | :? UnauthorizedAccessException -> ()

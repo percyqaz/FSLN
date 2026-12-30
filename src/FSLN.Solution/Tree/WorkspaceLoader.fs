@@ -33,7 +33,7 @@ type WorkspaceLoader =
                     }
 
                 // todo: filter by ignore file, for now:
-                if folder.Name <> "bin" && folder.Name <> "obj" && folder.Name <> ".git" && folder.Name <> ".fsln" then
+                if not(Path.is_ignored_folder(folder.Name)) then
                     recurse_folder(Parent.Folder(folder), subfolder)
 
                     if folder.Children.Count > 0 then

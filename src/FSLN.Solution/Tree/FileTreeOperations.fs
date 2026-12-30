@@ -185,9 +185,9 @@ type FileTreeOperations =
 
                 File.Delete(f.FullPath)
 
-            // todo: delete empty folders
             sibling_to_select.Parent.Children.Remove(to_delete) |> ignore
             project.Save()
+            Path.delete_empty_folders(project.Guts.BaseDirectory)
             Ok(sibling_to_select)
 
     [<Extension>]
@@ -247,6 +247,7 @@ type FileTreeOperations =
         siblings.RemoveAt(pos)
         siblings.Insert(pos, transformed)
         project.Save()
+        Path.delete_empty_folders(project.Guts.BaseDirectory)
         Ok(merge_folders(transformed, siblings))
 
     [<Extension>]
@@ -387,6 +388,7 @@ type FileTreeOperations =
                 new_siblings.Insert(new_pos, Folder before_folder)
 
             project.Save()
+            Path.delete_empty_folders(project.Guts.BaseDirectory)
             transformed
 
     [<Extension>]
