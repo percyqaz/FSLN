@@ -6,11 +6,7 @@ open FSLN.Solution
 
 module TestProject =
     let create_temp_dir () : string =
-        let dir =
-            System.IO.Path.Combine(System.IO.Path.GetTempPath(), "fsln-tests", Guid.NewGuid().ToString("N"))
-
-        System.IO.Directory.CreateDirectory(dir) |> ignore
-        dir
+        System.IO.Directory.CreateTempSubdirectory("fsln-tests-" + Guid.NewGuid().ToString("N")).FullName
 
     let delete_temp_dir (dir: string) : unit =
         try
@@ -92,26 +88,6 @@ module TestProject =
             if isNull attribute then None else Some attribute.Value
         )
         |> List.ofSeq
-
-    let read_all_includes (fsproj_path: string) : string list =
-        XDocument.Load(fsproj_path).Descendants()
-        |> Seq.filter(fun element -> not(isNull element.Parent) && element.Parent.Name.LocalName = "ItemGroup")
-        |> Seq.choose(fun element ->
-            let attribute = element.Attribute(XName.Get("Include"))
-            if isNull attribute then None else Some attribute.Value
-        )
-        |> List.ofSeq
-
-    let read_item_kind (fsproj_path: string) (include_value: string) : string =
-        XDocument.Load(fsproj_path).Descendants()
-        |> Seq.tryFind(fun element ->
-            not(isNull element.Parent)
-            && element.Parent.Name.LocalName = "ItemGroup"
-            && let attribute = element.Attribute(XName.Get("Include")) in
-               not(isNull attribute) && attribute.Value = include_value
-        )
-        |> Option.map(fun element -> element.Name.LocalName)
-        |> Option.defaultWith(fun () -> failwith $"Item not found: {include_value}")
 
     let child_names (children: ResizeArray<FileTreeEntry>) : string list =
         children

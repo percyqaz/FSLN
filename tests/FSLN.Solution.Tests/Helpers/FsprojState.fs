@@ -27,7 +27,7 @@ type FsprojState =
 
         for file in this.Files do
             let include_path = file.Replace(@"/", @"\")
-            sw.WriteLine($"""  <Compile Include="{include_path}">""")
+            sw.WriteLine($"""  <Compile Include="{include_path}" />""")
 
         sw.WriteLine("""  </ItemGroup>""")
         sw.WriteLine("""</Project>""")
