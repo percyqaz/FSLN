@@ -22,44 +22,43 @@ type StateView =
             let rec walk_entry (indent: string, item: FileTreeEntry) =
                 match item with
                 | FileTreeEntry.File file ->
-                    lines.Add(indent + "  " + file.Name)
-
                     if nm.Selected = Selection.File(file) then
                         selected <- lines.Count
+
+                    lines.Add(indent + "  " + file.Name)
                 | FileTreeEntry.Folder folder ->
                     if state.Expanded.Contains(folder.FullPath) then
-                        lines.Add(indent + "v " + folder.Name + "/")
-
                         if nm.Selected = Selection.Folder(folder) then
                             selected <- lines.Count
+
+                        lines.Add(indent + "v " + folder.Name + "/")
 
                         for child in folder.Children do
                             walk_entry(indent + " ", child)
                     else
-                        lines.Add(indent + "> " + folder.Name + "/")
-
                         if nm.Selected = Selection.Folder(folder) then
                             selected <- lines.Count
+
+                        lines.Add(indent + "> " + folder.Name + "/")
 
             lines.Add("S " + solution.Name)
 
             for project in solution.Projects do
                 if state.Expanded.Contains(project.FullPath) then
-                    lines.Add("v " + project.Name)
-
                     if nm.Selected = Selection.Project(project) then
                         selected <- lines.Count
+
+                    lines.Add("v " + project.Name)
 
                     for child in project.Children do
                         walk_entry(" ", child)
                 else
-                    lines.Add("> " + project.Name)
-
                     if nm.Selected = Selection.Project(project) then
                         selected <- lines.Count
 
-            { Lines = lines; Selected = selected }
+                    lines.Add("> " + project.Name)
 
+            { Lines = lines; Selected = selected }
         | _ -> { Lines = ResizeArray(); Selected = -1 }
 
     member this.AssertEqual(other: StateView) : unit =

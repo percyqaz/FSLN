@@ -22,6 +22,47 @@ type FileTreeOperationsTests() =
         with _ ->
             ()
 
+    [<Test(Description = "This test demonstrates how the framework works")>]
+    member _.TestFramework_Example() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj(
+                    "Project",
+                    _.WithFolder("Foo", _.WithFile("A.fs").WithFolder("Bar", _.WithFile("B.fs")).WithFile("C.fs"))
+                        .WithFile("D.fs")
+                        .WithFile("E.fs")
+                )
+                .Load(temp_dir)
+
+        let expected_proj =
+            FsprojStateBuilder("Project")
+                .WithFolder("Foo", _.WithFile("A.fs").WithFolder("Bar", _.WithFile("B.fs")).WithFile("C.fs"))
+                .WithFile("D.fs")
+                .WithFile("E.fs")
+                .Build()
+
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithExpandedFolder(
+                        "Foo",
+                        _.WithFile("A.fs").WithExpandedFolder("Bar", _.WithFile("B.fs")).Selected().WithFile("C.fs")
+                    )
+                        .WithFile("D.fs")
+                        .WithFile("E.fs")
+                )
+                .Build()
+
+        // Act
+        state.ExpandAll()
+        state.Select("Bar/")
+
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertView(expected_view)
+
     [<Test>]
     member _.NewFileGoesBeneathSelectedFileInFsproj() : unit =
         let fsproj_path = write_fsproj temp_dir [ "A.fs"; "B.fs"; "C.fs" ]
@@ -107,15 +148,7 @@ type FileTreeOperationsTests() =
         Assert.That(((find_file nested.Children "B.fs").Parent = Parent.Folder(nested)), Is.True)
 
     [<Test>]
-    member _.MoveIntoFolderReturnsItemInMergedFolder() : unit =
-        let project = load(write_fsproj temp_dir [ "Sub\A.fs"; "B.fs"; "C.fs" ])
-
-        match project.MoveIntoFolder(File(find_file project.Children "B.fs"), "Sub") with
-        | Ok moved -> Assert.That((find_folder project.Children "Sub").Children.Contains(moved), Is.True)
-        | Error reason -> Assert.Fail(reason)
-
-    [<Test>]
-    member _.FrameworkExample() : unit =
+    member _.NewFolder_MergesFolders() : unit =
         // Arrange
         let state =
             WorkspaceBuilder("Workspace")
@@ -124,8 +157,7 @@ type FileTreeOperationsTests() =
 
         let expected_proj =
             FsprojStateBuilder("Project")
-                .WithFolder("Sub", _.WithFile("A.fs"))
-                .WithFile("B.fs")
+                .WithFolder("Sub", _.WithFile("A.fs").WithFile("B.fs"))
                 .WithFile("C.fs")
                 .Build()
 
@@ -133,12 +165,13 @@ type FileTreeOperationsTests() =
             StateViewBuilder("Workspace")
                 .WithExpandedProject(
                     "Project",
-                    _.WithExpandedFolder("Sub", _.WithFile("A.fs")).WithFile("B.fs").WithFile("C.fs")
+                    _.WithExpandedFolder("Sub", _.WithFile("A.fs").WithFile("B.fs").Selected()).WithFile("C.fs")
                 )
                 .Build()
 
         // Act
-        state.ExpandAll()
+        state.Select("B.fs")
+        state.NewFolder("Sub")
 
         // Assert
         state.AssertFsprojState(expected_proj)
