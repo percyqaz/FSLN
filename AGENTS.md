@@ -9,11 +9,25 @@
 - F# members should be PascalCase
 - F# members must not **ever** use curried arguments and must have type annotations on arguments and return value
 - F# tests should be public non-static members
-- F# tests for a file named <File> should be in an object named <File>Tests
+- F# tests for a file/type named <File> should be in an object named <File>Tests
 - Test folder structure should match the code folder structure, so tests for Folder/Feature under a project should be under Folder/FeatureTests in the test project
 - Test helpers/setup code that don't correspond to a code file should not have Tests as a suffix in their name
 - Test helpers/setup code that don't correspond to a code file should be placed to indicate the scope they are used in
   e.g. a helper used only by tests in the folder Example/Foo should be placed in that folder too
   e.g. a helper used by more both Example/Foo and Example/Bar should be placed in Example
   e.g. a helper used by more than one top level folder like should be placed in Helpers
-- Other formatting, especially whitespace, only needs to compile as running the auto-format will resolve all other style issuess
+- Test naming convention is: <Name of method being tested>_<Expected result in present tense>[_When_<AdditionalConditions>]
+  e.g. MyMethod_FormatsAllText()
+  e.g. MyMethod_FormatsAllText_When_TextIsLowercase()
+  If the expected result is obvious/given by the name of the method, expected result should just be "Works"
+  e.g. FormatAllText_FormatsAllText() -> FormatAllText_Works()
+  e.g. FormatAllText_FormatsAllText_When_TextIsLowercase() -> FormatAllText_Works_When_TextIsLowercase()
+  If the method under test is a constructor of the type under test, use 'Constructor' as the method name
+  e.g. Constructor_Works()
+- FileTreeOperationsTests: Each test should follow the template of TestFramework_Example()
+  They should be divided into arrange-act-assert sections, including the comments
+  Arrange: build state using WorkspaceBuilder, expected fsproj structure using FsprojStateBuilder and expected view using StateViewBuilder
+  Act: run extension methods on state, the last one should be the method under test
+  Assert: lines should be identical to TestFramework_Example()
+  If writing a test in this file can't be done using the existing framework, the framework should only be extended after discussion with a human in the loop so pause your work and ask
+- Other formatting, especially whitespace, only needs to compile as running the auto-format will resolve all other style issues
