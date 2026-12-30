@@ -30,6 +30,6 @@
   They should be divided into arrange-act-assert sections, including the comments
   Arrange: build state using WorkspaceBuilder, expected fsproj structure using FsprojStateBuilder and expected view using StateViewBuilder
   Act: run extension methods on state, the last one is normally the method under test, one exception to this is .Reload() after the final call
-  Assert: lines should be identical to TestFramework_Example()
+  Assert: should simply be assert extension methods on state, like TestFramework_Example()
   If writing a test in this file can't be done using the existing framework, the framework should only be extended after discussion with a human in the loop so pause your work and ask
 - Other formatting, especially whitespace, only needs to compile as running the auto-format will resolve all other style issues
