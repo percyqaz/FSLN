@@ -108,18 +108,25 @@ type FileTreeOperationsTests() =
 
     [<Test>]
     member _.FrameworkExample() : unit =
-        let initial_fsproj =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj("Project", _.WithFolder("Sub", _.WithFile("A.fs")).WithFile("B.fs").WithFile("C.fs"))
+                .Load(temp_dir)
+
+        let expected_proj =
             FsprojStateBuilder("Project")
                 .WithFolder("Sub", _.WithFile("A.fs"))
                 .WithFile("B.fs")
                 .WithFile("C.fs")
                 .Build()
-                .WriteToDirectory(temp_dir)
 
-        FileSystemState.ReadFromDirectory(temp_dir).AssertEqual(initial_fsproj.ToFileSystemState())
+        let expected_view =
+            StateViewBuilder("Workspace").WithCollapsedProject("Project").Build()
 
-        let project = load(temp_dir + "/" + "Project.fsproj")
+        // Act
 
-        match project.MoveIntoFolder(File(find_file project.Children "B.fs"), "Sub") with
-        | Ok moved -> Assert.That((find_folder project.Children "Sub").Children.Contains(moved), Is.True)
-        | Error reason -> Assert.Fail(reason)
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertFileSystemState(expected_proj)
+        state.AssertView(expected_view)

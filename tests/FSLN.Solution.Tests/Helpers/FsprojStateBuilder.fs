@@ -42,9 +42,3 @@ type FsprojStateBuilder(name: string) =
         this
 
     member this.Build() : FsprojState = { Name = name; Files = files }
-
-    interface IFsprojStateBuilder with
-        override this.WithFile(name: string) : IFsprojStateBuilder = this.WithFile(name)
-
-        override this.WithFolder<'T>(name: string, f: IFsprojStateBuilder -> 'T) : IFsprojStateBuilder =
-            this.WithFolder(name, f)

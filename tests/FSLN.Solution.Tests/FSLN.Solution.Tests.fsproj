@@ -23,6 +23,8 @@
     <Compile Include="Helpers\FileSystemState.fs" />
     <Compile Include="Helpers\WorkspaceBuilder.fs" />
     <Compile Include="Helpers\StateView.fs" />
+    <Compile Include="Helpers\StateViewBuilder.fs" />
+    <Compile Include="Helpers\StateExtensions.fs" />
     <Compile Include="Workspace\OrderFileTests.fs" />
     <Compile Include="Tree\FileTreeOperationsTests.fs" />
     <Compile Include="Tree\WorkspaceLoaderTests.fs" />

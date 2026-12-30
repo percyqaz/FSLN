@@ -17,10 +17,7 @@ type Workspace =
         Directory.EnumerateFiles(Path.Combine(this.RootPath, ".fsln"), "*.fslnproj")
 
     static member CreateBasedOnSolution(solution_file: string) : Workspace =
-        let workspace_root =
-            match Path.find_fsln_workspace_root() with
-            | None -> Path.GetDirectoryName(solution_file)
-            | Some path -> path
+        let workspace_root = Path.GetDirectoryName(solution_file)
 
         Directory.CreateDirectory(Path.Combine(workspace_root, ".fsln")) |> ignore
 

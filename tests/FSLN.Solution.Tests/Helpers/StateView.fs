@@ -10,6 +10,7 @@ type StateView =
     private
         {
             Lines: ResizeArray<string>
+            Selected: int
         }
 
     [<Extension>]
@@ -18,18 +19,29 @@ type StateView =
         | Mode.Normal nm ->
             let solution = nm.Solution
             let lines = ResizeArray()
+            let mutable selected = 0
 
             let rec walk_entry (indent: string, item: FileTreeEntry) =
                 match item with
-                | FileTreeEntry.File file -> lines.Add(indent + "  " + file.Name)
+                | FileTreeEntry.File file ->
+                    lines.Add(indent + "  " + file.Name)
+
+                    if nm.Selected = Selection.File(file) then
+                        selected <- lines.Count
                 | FileTreeEntry.Folder folder ->
                     if state.Expanded.Contains(folder.FullPath) then
                         lines.Add(indent + "v " + folder.Name + "/")
+
+                        if nm.Selected = Selection.Folder(folder) then
+                            selected <- lines.Count
 
                         for child in folder.Children do
                             walk_entry(indent + " ", child)
                     else
                         lines.Add(indent + "> " + folder.Name + "/")
+
+                        if nm.Selected = Selection.Folder(folder) then
+                            selected <- lines.Count
 
             lines.Add("S " + solution.Name)
 
@@ -37,17 +49,24 @@ type StateView =
                 if state.Expanded.Contains(project.FullPath) then
                     lines.Add("v " + project.Name)
 
+                    if nm.Selected = Selection.Project(project) then
+                        selected <- lines.Count
+
                     for child in project.Children do
                         walk_entry(" ", child)
                 else
                     lines.Add("> " + project.Name)
 
-            { Lines = lines }
+                    if nm.Selected = Selection.Project(project) then
+                        selected <- lines.Count
 
-        | _ -> { Lines = ResizeArray() }
+            { Lines = lines; Selected = selected }
+
+        | _ -> { Lines = ResizeArray(); Selected = -1 }
 
     member this.AssertEqual(other: StateView) : unit =
         Assert.That(this :> string seq, Is.EqualTo<string>(other))
+        Assert.That(this.Lines.[this.Selected], Is.EqualTo(other.Lines.[other.Selected]))
 
     interface IEnumerable<string> with
         override this.GetEnumerator() : IEnumerator<string> =

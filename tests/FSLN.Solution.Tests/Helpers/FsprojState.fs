@@ -3,6 +3,7 @@ namespace FSLN.Solution.Tests
 open System.Collections
 open System.Collections.Generic
 open System.IO
+open NUnit.Framework
 
 type FsprojState =
     private
@@ -38,8 +39,8 @@ type FsprojState =
         let fsproj =
             let candidates = Directory.GetFiles(path, "*.fsproj")
 
-            if candidates.Length = 0 then
-                failwithf "No fsproj file found: %s" path
+            if candidates.Length <> 1 then
+                failwithf "%i fsproj files found: %s" candidates.Length path
 
             candidates.[0]
 
@@ -47,7 +48,7 @@ type FsprojState =
         let files = ResizeArray<string>()
 
         let prefix = "<Compile Include=\""
-        let suffix = "\"/>"
+        let suffix = "\" />"
 
         for line in File.ReadAllLines(fsproj) do
             let trimmed = line.Trim()
@@ -57,8 +58,14 @@ type FsprojState =
                     trimmed.Substring(prefix.Length, trimmed.Length - suffix.Length - prefix.Length)
 
                 files.Add(include_path.Replace(@"\", @"/"))
+            elif trimmed.StartsWith("<Compile") then
+                failwithf "Couldn't parse .fsproj source file line: %s" trimmed
 
         { Name = name; Files = files }
+
+    member this.AssertEqual(other: FsprojState) : unit =
+        Assert.That(this, Is.EqualTo<string>(other), "Actual fsproj contents differ from expected")
+        Assert.That(this.Name, Is.EqualTo<string>(other.Name), "Actual fsproj name differs from expected")
 
     interface IEnumerable<string> with
         override this.GetEnumerator() : IEnumerator<string> =

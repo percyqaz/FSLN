@@ -52,9 +52,6 @@ type FileSystemState =
     static member ToFileSystemState(state: FsprojState) : FileSystemState =
         { Files = ResizeArray(Seq.sort(Seq.append [ state.Name + ".fsproj" ] state.Files)) }
 
-    [<Extension>]
-    static member GetFileSystemState(path: string) : FileSystemState = FileSystemState.ReadFromDirectory(path)
-
     member this.AssertEqual(other: FileSystemState) : unit =
         Assert.That(this, Is.EquivalentTo(other))
 
