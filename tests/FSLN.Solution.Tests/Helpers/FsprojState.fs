@@ -1,7 +1,5 @@
 namespace FSLN.Solution.Tests
 
-open System.Collections
-open System.Collections.Generic
 open System.IO
 open NUnit.Framework
 
@@ -64,12 +62,5 @@ type FsprojState =
         { Name = name; Files = files }
 
     member this.AssertEqual(other: FsprojState) : unit =
-        Assert.That(this, Is.EqualTo<string>(other), "Actual fsproj contents differ from expected")
+        Assert.That(this.Files, Is.EqualTo<string>(other.Files), "Actual fsproj contents differ from expected")
         Assert.That(this.Name, Is.EqualTo<string>(other.Name), "Actual fsproj name differs from expected")
-
-    interface IEnumerable<string> with
-        override this.GetEnumerator() : IEnumerator<string> =
-            this.Files.GetEnumerator() :> IEnumerator<string>
-
-    interface IEnumerable with
-        override this.GetEnumerator() : IEnumerator = this.Files.GetEnumerator()

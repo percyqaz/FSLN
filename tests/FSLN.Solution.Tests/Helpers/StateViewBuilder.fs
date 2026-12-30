@@ -43,7 +43,7 @@ type StateViewBuilder(name: string) =
                 if selected <> 0 then
                     failwithf "Already selected: %s" lines.[selected]
 
-                selected <- latest_project
+                selected <- latest_entry
                 this
         }
 

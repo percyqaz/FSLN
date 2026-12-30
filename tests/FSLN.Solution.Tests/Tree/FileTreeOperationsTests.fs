@@ -130,7 +130,7 @@ type FileTreeOperationsTests() =
                 .Build()
 
         // Act
-        state.DispatchCommand("expand_all")
+        state.ExpandAll()
 
         // Assert
         state.AssertFsprojState(expected_proj)

@@ -1,7 +1,6 @@
 namespace FSLN.Solution.Tests
 
 open System.IO
-open System.Collections
 open System.Collections.Generic
 open System.Runtime.CompilerServices
 open NUnit.Framework
@@ -53,11 +52,12 @@ type FileSystemState =
         { Files = ResizeArray(Seq.sort(Seq.append [ state.Name + ".fsproj" ] state.Files)) }
 
     member this.AssertEqual(other: FileSystemState) : unit =
-        Assert.That(this, Is.EquivalentTo(other))
-
-    interface IEnumerable<string> with
-        override this.GetEnumerator() : IEnumerator<string> =
-            this.Files.GetEnumerator() :> IEnumerator<string>
-
-    interface IEnumerable with
-        override this.GetEnumerator() : IEnumerator = this.Files.GetEnumerator()
+        Assert.That(
+            this.Files,
+            Is.EquivalentTo(other.Files),
+            "Actual file system contents didn't match expected",
+            sprintf
+                "Full output for viewing:\n---- ACTUAL ----\n%s\n---- EXPECTED ----\n%s"
+                (String.concat "\n" this.Files)
+                (String.concat "\n" other.Files)
+        )

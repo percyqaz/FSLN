@@ -1,7 +1,5 @@
 namespace FSLN.Solution.Tests
 
-open System.Collections
-open System.Collections.Generic
 open System.Runtime.CompilerServices
 open FSLN.Solution
 open NUnit.Framework
@@ -65,12 +63,22 @@ type StateView =
         | _ -> { Lines = ResizeArray(); Selected = -1 }
 
     member this.AssertEqual(other: StateView) : unit =
-        Assert.That(this :> string seq, Is.EqualTo<string>(other))
-        Assert.That(this.Lines.[this.Selected], Is.EqualTo(other.Lines.[other.Selected]))
+        let full_view =
+            sprintf
+                "\n---- ACTUAL ----\n%s\n---- EXPECTED ----\n%s\n"
+                (String.concat "\n" this.Lines)
+                (String.concat "\n" other.Lines)
 
-    interface IEnumerable<string> with
-        override this.GetEnumerator() : IEnumerator<string> =
-            this.Lines.GetEnumerator() :> IEnumerator<string>
+        Assert.That(
+            this.Lines,
+            Is.EqualTo<string>(other.Lines),
+            "Actual view contents don't match expected",
+            full_view + "Checking all contents match"
+        )
 
-    interface IEnumerable with
-        override this.GetEnumerator() : IEnumerator = this.Lines.GetEnumerator()
+        Assert.That(
+            this.Lines.[this.Selected],
+            Is.EqualTo(other.Lines.[other.Selected]),
+            "Selection doesn't match expected",
+            full_view + "Checking selection matches"
+        )
