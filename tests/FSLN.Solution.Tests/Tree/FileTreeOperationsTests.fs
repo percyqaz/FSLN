@@ -63,14 +63,31 @@ type FileTreeOperationsTests() =
         state.AssertView(expected_view)
 
     [<Test>]
-    member _.NewFileGoesBeneathSelectedFileInFsproj() : unit =
-        let fsproj_path = write_fsproj temp_dir [ "A.fs"; "B.fs"; "C.fs" ]
-        let project = load fsproj_path
-        let selected = File(find_file project.Children "A.fs")
+    member _.NewFile_AddsFileBeneathSelectedFile() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj("Project", _.WithFile("A.fs").WithFile("B.fs").WithFile("C.fs"))
+                .Load(temp_dir)
 
-        Assert.That(project.NewFile(selected, "New.fs").IsOk, Is.True)
-        Assert.That(child_names project.Children, Is.EqualTo(box [ "A.fs"; "New.fs"; "B.fs"; "C.fs" ]))
-        Assert.That(read_includes fsproj_path, Is.EqualTo(box [ "A.fs"; "New.fs"; "B.fs"; "C.fs" ]))
+        let expected_proj =
+            FsprojStateBuilder("Project").WithFile("A.fs").WithFile("New.fs").WithFile("B.fs").WithFile("C.fs").Build()
+
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithFile("A.fs").WithFile("New.fs").Selected().WithFile("B.fs").WithFile("C.fs")
+                )
+                .Build()
+
+        // Act
+        state.Select("A.fs")
+        state.NewFile("New.fs")
+
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertView(expected_view)
 
     [<Test>]
     member _.NewFile_AddsFileLast_When_ProjectIsVirtual() : unit =
@@ -128,14 +145,34 @@ type FileTreeOperationsTests() =
         state.AssertView(expected_view)
 
     [<Test>]
-    member _.RenamedFolderIsTheParentOfItsChildren() : unit =
-        let project = load(write_fsproj temp_dir [ "A.fs"; "Sub\B.fs"; "Sub\Inner\C.fs" ])
+    member _.Rename_Works_When_FolderIsSelected() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj(
+                    "Project",
+                    _.WithFile("A.fs").WithFolder("Sub", _.WithFile("B.fs").WithFolder("Inner", _.WithFile("C.fs")))
+                )
+                .Load(temp_dir)
 
-        Assert.That(project.Rename(Folder(find_folder project.Children "Sub"), "Renamed").IsOk, Is.True)
-        let renamed = find_folder project.Children "Renamed"
+        let expected_proj =
+            FsprojStateBuilder("Project")
+                .WithFile("A.fs")
+                .WithFolder("Renamed", _.WithFile("B.fs").WithFolder("Inner", _.WithFile("C.fs")))
+                .Build()
 
-        for child in renamed.Children do
-            Assert.That((child.Parent = Parent.Folder(renamed)), Is.True)
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject("Project", _.WithFile("A.fs").WithCollapsedFolder("Renamed").Selected())
+                .Build()
+
+        // Act
+        state.Select("Sub/")
+        state.Rename("Renamed")
+
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertView(expected_view)
 
     [<Test>]
     member _.NewFolder_Works_When_ProjectIsVirtual() : unit =
@@ -165,15 +202,45 @@ type FileTreeOperationsTests() =
         state.AssertView(expected_view)
 
     [<Test>]
-    member _.MergingFoldersKeepsNestedParentsCorrect() : unit =
-        let project = load(write_fsproj temp_dir [ "Sub\One\A.fs"; "X.fs"; "Sub\Two\B.fs" ])
+    member _.MoveSelectionDown_MergesFolders() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj(
+                    "Project",
+                    _.WithFolder("Sub", _.WithFolder("One", _.WithFile("A.fs")))
+                        .WithFile("X.fs")
+                        .WithFolder("Sub", _.WithFolder("Two", _.WithFile("B.fs")))
+                )
+                .Load(temp_dir)
 
-        project.MoveDown(File(find_file project.Children "X.fs")) |> ignore
-        Assert.That(child_names project.Children, Is.EqualTo(box [ "Sub/"; "X.fs" ]))
-        let merged = find_folder project.Children "Sub"
-        let nested = find_folder merged.Children "Two"
-        Assert.That((nested.Parent = Parent.Folder(merged)), Is.True)
-        Assert.That(((find_file nested.Children "B.fs").Parent = Parent.Folder(nested)), Is.True)
+        let expected_proj =
+            FsprojStateBuilder("Project")
+                .WithFolder("Sub", _.WithFolder("One", _.WithFile("A.fs")).WithFolder("Two", _.WithFile("B.fs")))
+                .WithFile("X.fs")
+                .Build()
+
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithExpandedFolder(
+                        "Sub",
+                        _.WithExpandedFolder("One", _.WithFile("A.fs")).WithExpandedFolder("Two", _.WithFile("B.fs"))
+                    )
+                        .WithFile("X.fs")
+                        .Selected()
+                )
+                .Build()
+
+        // Act
+        state.ExpandAll()
+        state.Select("X.fs")
+        state.MoveSelectionDown()
+
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertView(expected_view)
 
     [<Test>]
     member _.NewFolder_MergesFolders() : unit =
