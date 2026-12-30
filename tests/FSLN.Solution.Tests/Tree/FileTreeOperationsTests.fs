@@ -105,3 +105,15 @@ type FileTreeOperationsTests() =
         match project.MoveIntoFolder(File(find_file project.Children "B.fs"), "Sub") with
         | Ok moved -> Assert.That((find_folder project.Children "Sub").Children.Contains(moved), Is.True)
         | Error reason -> Assert.Fail(reason)
+
+    [<Test>]
+    member _.FrameworkExample() : unit =
+        let initial_fsproj =
+            FsprojStateBuilder("Project")
+                .WithFolder("Sub", _.WithFile("A.fs"))
+                .WithFile("B.fs")
+                .WithFile("C.fs")
+                .Build()
+                .WriteToDirectory(temp_dir)
+
+        FileSystemState.ReadFromDirectory(temp_dir).AssertEqual(initial_fsproj.ToFileSystemState())
