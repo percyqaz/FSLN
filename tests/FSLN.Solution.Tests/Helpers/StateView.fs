@@ -44,6 +44,8 @@ type StateView =
             lines.Add("S " + solution.Name)
 
             for project in solution.Projects do
+                project.Validate()
+
                 if state.Expanded.Contains(project.FullPath) then
                     if nm.Selected = Selection.Project(project) then
                         selected <- lines.Count

@@ -442,3 +442,47 @@ type FileTreeOperations =
             solution.Ordering.StorePreservingOrder(siblings |> Seq.map _.FullPath)
             solution.Ordering.PlaceAfter([ project.FullPath ], siblings.[pos].FullPath)
             solution.Ordering.Save()
+
+    [<Extension>]
+    static member Validate(project: ProjectFileTree) : unit =
+        let rec walk (item: FileTreeEntry, parent: Parent) =
+            if not(item.FullPath.EndsWith("/" + item.Name)) then
+                failwithf "FullPath %s doesn't match Name %s" item.FullPath item.Name
+
+            if item.FullPath.Contains(@"\") then
+                failwithf "FullPath %s should be normalised to only contain forward slash" item.FullPath
+
+            if item.Parent <> parent then
+                failwithf
+                    "Item %s has the wrong parent, has %s but was found under %s"
+                    item.FullPath
+                    item.Parent.FullFolderPath
+                    parent.FullFolderPath
+
+            match item with
+            | File file ->
+                let is_fsharp = project.Guts.IsFSharp
+
+                match file.ProjectItemElement with
+                | Some _ when not is_fsharp ->
+                    failwithf "File %s has a ProjectItemElement in a FileSystem project" file.FullPath
+                | Some element ->
+                    if element.Include <> project.IncludePath(file.FullPath) then
+                        failwithf
+                            "File %s has incorrect include path for its location: %s"
+                            item.FullPath
+                            element.Include
+                | None when is_fsharp -> failwithf "File %s has no ProjectItemElement in an F# project" file.FullPath
+                | None -> ()
+            | Folder folder ->
+                for child in folder.Children do
+                    walk(child, Parent.Folder(folder))
+
+                if folder.Children.Count = 0 then
+                    failwithf "Folder %s has 0 children" folder.FullPath
+
+        for child in project.Children do
+            walk(child, Parent.Project(project))
+
+        if project.Children.Count = 0 then
+            failwithf "Folder %s has 0 children" project.FullPath
