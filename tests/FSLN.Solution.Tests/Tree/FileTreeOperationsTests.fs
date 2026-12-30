@@ -271,3 +271,38 @@ type FileTreeOperationsTests() =
         // Assert
         state.AssertFsprojState(expected_proj)
         state.AssertView(expected_view)
+
+    [<Test>]
+    member _.Rename_MergesNestedFolders() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj(
+                    "Project",
+                    _.WithFolder("Sub", _.WithFolder("Inner", _.WithFile("A.fs")))
+                        .WithFolder("Old", _.WithFolder("Inner", _.WithFile("B.fs")))
+                )
+                .Load(temp_dir)
+
+        let expected_proj =
+            FsprojStateBuilder("Project")
+                .WithFolder("Sub", _.WithFolder("Inner", _.WithFile("A.fs").WithFile("B.fs")))
+                .Build()
+
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithExpandedFolder("Sub", _.WithExpandedFolder("Inner", _.WithFile("A.fs").WithFile("B.fs")))
+                        .Selected()
+                )
+                .Build()
+
+        // Act
+        state.ExpandAll()
+        state.Select("Old/")
+        state.Rename("Sub")
+
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertView(expected_view)

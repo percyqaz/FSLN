@@ -36,8 +36,8 @@ type FileTreeOperations =
             | Some merged_folder ->
                 if lower = ref then
                     new_reference <- upper
-                else
-                    new_reference <- merge_folders(new_reference, merged_folder.Children)
+
+                new_reference <- merge_folders(new_reference, merged_folder.Children)
             | None -> i <- i + 1
 
         new_reference
