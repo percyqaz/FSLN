@@ -14,7 +14,12 @@ type ProjectGuts =
         | FileSystem fs -> fs.BaseDirectory
         | FSharp fs -> fs.BaseDirectory
 
+    member this.HasExternalChange() : bool =
+        match this with
+        | FileSystem fs -> fs.HasExternalChange()
+        | FSharp fs -> fs.HasExternalChange()
+
     member this.Save() : unit =
         match this with
-        | FSharp fs -> fs.RootElement.Save()
-        | FileSystem fs -> fs.Ordering.Save()
+        | FSharp fs -> fs.Save()
+        | FileSystem fs -> fs.Save()

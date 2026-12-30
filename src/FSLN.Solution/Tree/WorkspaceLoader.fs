@@ -14,12 +14,7 @@ type WorkspaceLoader =
         : ProjectFileTree =
 
         let project =
-            {
-                Name = name
-                Guts = FileSystem(project_guts)
-                Children = ResizeArray<FileTreeEntry>()
-                LastSeenUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
-            }
+            { Name = name; Guts = FileSystem(project_guts); Children = ResizeArray<FileTreeEntry>() }
 
         let rec recurse_folder (parent: Parent, path: string) =
 
@@ -63,12 +58,7 @@ type WorkspaceLoader =
         let project_guts = FSharpProject.Create(project_path)
 
         let project =
-            {
-                Name = name
-                Guts = FSharp project_guts
-                Children = ResizeArray<FileTreeEntry>()
-                LastSeenUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
-            }
+            { Name = name; Guts = FSharp project_guts; Children = ResizeArray<FileTreeEntry>() }
 
         let inline create_folder (target: Parent, folder_name: string) =
             let parent_path =

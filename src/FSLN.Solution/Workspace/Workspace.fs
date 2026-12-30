@@ -1,5 +1,6 @@
 namespace FSLN.Solution
 
+open System.Collections.Generic
 open System.IO
 
 type WorkspaceSolution =
@@ -42,7 +43,7 @@ type Workspace =
         | None ->
 
         match Path.find_fsln_workspace_root() with
-        | Some path when File.Exists(Path.Combine(path, ".fsln", ".fsln")) ->
+        | Some path ->
             let workspace = Workspace.CreateBasedOnFslnFolder(path)
             Some(workspace)
         | _ -> None
@@ -51,4 +52,3 @@ type Workspace =
         Directory.CreateDirectory(".fsln") |> ignore
         let containing_folder = Path.GetFileName(Directory.GetCurrentDirectory())
         File.WriteAllText(Path.Combine(".fsln", containing_folder + ".fslnproj"), "")
-        File.WriteAllText(Path.Combine(".fsln", ".fsln"), "")

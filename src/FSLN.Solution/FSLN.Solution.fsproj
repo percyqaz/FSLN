@@ -9,6 +9,7 @@
   <ItemGroup>
     <Compile Include="Path.fs" />
     <Compile Include="Workspace\OrderFile.fs" />
+    <Compile Include="Workspace\FolderWatcher.fs" />
     <Compile Include="Workspace\Workspace.fs" />
     <Compile Include="Workspace\FileSystemProject.fs" />
     <Compile Include="Workspace\FSharpProject.fs" />

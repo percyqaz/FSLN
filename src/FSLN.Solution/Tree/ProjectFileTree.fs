@@ -107,7 +107,6 @@ and ProjectFileTree =
         Name: string
         Guts: ProjectGuts
         Children: ResizeArray<FileTreeEntry>
-        mutable LastSeenUtc: int64
     }
 
     member this.FullPath: string = this.Guts.ProjectFilePath
@@ -115,15 +114,9 @@ and ProjectFileTree =
     member this.IncludePath(file_path: string) : string =
         file_path.Replace('\\', '/').Replace(Path.get_directory_name(this.FullPath) + "/", "").Replace('/', '\\')
 
-    member this.Save() : unit =
-        this.Guts.Save()
-        this.LastSeenUtc <- DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+    member this.Save() : unit = this.Guts.Save()
 
-    member this.HasExternalChange() : bool =
-        let last_write =
-            DateTimeOffset(File.GetLastWriteTimeUtc(this.FullPath)).ToUnixTimeSeconds()
-
-        last_write > this.LastSeenUtc
+    member this.HasExternalChange() : bool = this.Guts.HasExternalChange()
 
     member this.EnumerateFiles() : FileTreeFile seq =
         seq {
