@@ -14,6 +14,10 @@ type StateExtensions =
             .AssertEqual(fsproj_state.ToFileSystemState())
 
     [<Extension>]
+    static member AssertFileSystemState(state: State, name: string, expected: FileSystemState) : unit =
+        FileSystemState.ReadFromDirectory(state.Workspace.RootPath + "/" + name).AssertEqual(expected)
+
+    [<Extension>]
     static member AssertView(state: State, view: StateView) : unit = state.ToView().AssertEqual(view)
 
     [<Extension>]

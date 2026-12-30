@@ -17,6 +17,7 @@
     <Compile Include="Helpers\FsprojState.fs" />
     <Compile Include="Helpers\FsprojStateBuilder.fs" />
     <Compile Include="Helpers\FileSystemState.fs" />
+    <Compile Include="Helpers\FileSystemStateBuilder.fs" />
     <Compile Include="Helpers\WorkspaceBuilder.fs" />
     <Compile Include="Helpers\StateView.fs" />
     <Compile Include="Helpers\StateViewBuilder.fs" />
