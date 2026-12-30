@@ -9,8 +9,6 @@ type StateExtensions =
     static member AssertFsprojState(state: State, fsproj_state: FsprojState) : unit =
         FsprojState.ReadFromDirectory(state.Workspace.RootPath + "/" + fsproj_state.Name).AssertEqual(fsproj_state)
 
-    [<Extension>]
-    static member AssertFileSystemState(state: State, fsproj_state: FsprojState) : unit =
         FileSystemState
             .ReadFromDirectory(state.Workspace.RootPath + "/" + fsproj_state.Name)
             .AssertEqual(fsproj_state.ToFileSystemState())

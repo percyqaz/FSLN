@@ -1,5 +1,7 @@
 namespace FSLN.Solution.Tests
 
+open System
+open System.IO
 open NUnit.Framework
 open FSLN.Solution
 open FSLN.Solution.Tests.TestProject
@@ -9,10 +11,16 @@ type FileTreeOperationsTests() =
     let mutable temp_dir = ""
 
     [<SetUp>]
-    member _.SetUp() : unit = temp_dir <- create_temp_dir()
+    member _.SetUp() : unit =
+        temp_dir <- Directory.CreateTempSubdirectory("fsln-tests-" + Guid.NewGuid().ToString("N")).FullName
+        Directory.SetCurrentDirectory(temp_dir)
 
     [<TearDown>]
-    member _.TearDown() : unit = delete_temp_dir temp_dir
+    member _.TearDown() : unit =
+        try
+            Directory.Delete(temp_dir, true)
+        with _ ->
+            ()
 
     [<Test>]
     member _.NewFileGoesBeneathSelectedFileInFsproj() : unit =
@@ -27,15 +35,15 @@ type FileTreeOperationsTests() =
     [<Test>]
     member _.NewFileGoesLastInFileSystemProjectAndStaysThere() : unit =
         for name in [ "a.cs"; "b.cs"; "c.cs" ] do
-            System.IO.File.WriteAllText(System.IO.Path.Combine(temp_dir, name), "")
+            File.WriteAllText(Path.Combine(temp_dir, name), "")
 
         let load_project () : ProjectFileTree =
-            let ordering = OrderFile(System.IO.Path.Combine(temp_dir, ".fslnorder"))
+            let ordering = OrderFile(Path.Combine(temp_dir, ".fslnorder"))
             let workspace = { Solution = Virtual; RootPath = temp_dir; Ordering = ordering }
 
             let guts =
                 {
-                    ProjectFilePath = Path.normalise(System.IO.Path.Combine(temp_dir, ".fslnorder"))
+                    ProjectFilePath = Path.normalise(Path.Combine(temp_dir, ".fslnorder"))
                     BaseDirectory = Path.normalise(temp_dir)
                     Ordering = ordering
                 }
@@ -63,13 +71,13 @@ type FileTreeOperationsTests() =
     [<TestCase("src", "src/")>]
     [<TestCase("src/", "src/")>]
     member _.VirtualProjectOperationsStayInItsFolder(project_folder: string, expected_prefix: string) : unit =
-        let fsln_folder = System.IO.Path.Combine(temp_dir, ".fsln")
-        let base_folder = System.IO.Path.Combine(temp_dir, project_folder)
-        System.IO.Directory.CreateDirectory(fsln_folder) |> ignore
-        System.IO.Directory.CreateDirectory(base_folder) |> ignore
-        System.IO.File.WriteAllText(System.IO.Path.Combine(fsln_folder, "Test.fslnproj"), project_folder)
-        System.IO.File.WriteAllText(System.IO.Path.Combine(base_folder, "a.txt"), "")
-        System.IO.File.WriteAllText(System.IO.Path.Combine(base_folder, "b.txt"), "")
+        let fsln_folder = Path.Combine(temp_dir, ".fsln")
+        let base_folder = Path.Combine(temp_dir, project_folder)
+        Directory.CreateDirectory(fsln_folder) |> ignore
+        Directory.CreateDirectory(base_folder) |> ignore
+        File.WriteAllText(Path.Combine(fsln_folder, "Test.fslnproj"), project_folder)
+        File.WriteAllText(Path.Combine(base_folder, "a.txt"), "")
+        File.WriteAllText(Path.Combine(base_folder, "b.txt"), "")
 
         let workspace = Workspace.CreateBasedOnFslnFolder(temp_dir)
         let project = workspace.ReloadSolution().Projects.[0]
@@ -134,5 +142,4 @@ type FileTreeOperationsTests() =
 
         // Assert
         state.AssertFsprojState(expected_proj)
-        state.AssertFileSystemState(expected_proj)
         state.AssertView(expected_view)
