@@ -26,13 +26,15 @@ type FileSystemState =
         let files = ResizeArray<string>()
         let directories = HashSet<string>()
 
-        for file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories) do
+        for file in Directory.EnumerateFileSystemEntries(path, "*", SearchOption.AllDirectories) do
             let normalised_path = Path.GetRelativePath(path, file).Replace(@"\", @"/")
 
             let normalised_folder =
                 Path.GetRelativePath(path, Path.GetDirectoryName(file)).Replace(@"\", @"/")
 
-            files.Add(normalised_path)
+            if File.Exists(file) then
+                files.Add(normalised_path)
+
             directories.Add(normalised_folder) |> ignore
 
         // Empty folders are added as their path plus a trailing slash

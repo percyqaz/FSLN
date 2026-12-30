@@ -13,7 +13,6 @@ type FileTreeOperationsTests() =
     [<SetUp>]
     member _.SetUp() : unit =
         temp_dir <- Directory.CreateTempSubdirectory("fsln-tests-" + Guid.NewGuid().ToString("N")).FullName
-        Directory.SetCurrentDirectory(temp_dir)
 
     [<TearDown>]
     member _.TearDown() : unit =
