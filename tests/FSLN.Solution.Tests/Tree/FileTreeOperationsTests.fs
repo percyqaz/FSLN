@@ -1237,3 +1237,52 @@ type FileTreeOperationsTests() =
 
         // Assert
         state.AssertView(expected_view)
+
+    [<Test>]
+    member _.Delete_Works_When_FolderIsMissingFromDisk() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj("Project", _.WithFile("A.fs").WithFolder("Gone", _.WithFile("B.fs").WithFile("C.fs")))
+                .Load(temp_dir)
+
+        Directory.Delete(Path.Combine(temp_dir, "Project", "Gone"), true)
+
+        let expected_proj = FsprojStateBuilder("Project").WithFile("A.fs").Build()
+
+        let expected_view =
+            StateViewBuilder("Workspace").WithExpandedProject("Project", _.WithFile("A.fs").Selected()).Build()
+
+        // Act
+        state.Select("Gone/")
+        state.Delete()
+
+        // Assert
+        state.AssertFsprojState(expected_proj)
+        state.AssertView(expected_view)
+
+    [<Test>]
+    member _.Delete_Works_When_FileIsInFolderMissingFromDisk_And_ProjectReloaded() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj("Project", _.WithFile("A.fs").WithFolder("Gone", _.WithFile("B.fs").WithFile("C.fs")))
+                .Load(temp_dir)
+
+        Directory.Delete(Path.Combine(temp_dir, "Project", "Gone"), true)
+
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithFile("A.fs").WithExpandedFolder("Gone", _.WithFile("C.fs").Selected())
+                )
+                .Build()
+
+        // Act
+        state.Select("B.fs")
+        state.Delete()
+        state.Reload()
+
+        // Assert
+        state.AssertView(expected_view)

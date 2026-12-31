@@ -11,6 +11,10 @@ type FileTreeOperations =
         name.Trim().TrimEnd('.').Replace("..", "") = name
         && String.forall (fun c -> Char.IsAsciiLetterOrDigit(c) || c = '.' || c = '_' || c = ' ') name
 
+    static let delete_file_if_exists (path: string) : unit =
+        if File.Exists(path) then
+            File.Delete(path)
+
     static let rec merge_folders (ref: FileTreeEntry, siblings: ResizeArray<FileTreeEntry>) : FileTreeEntry =
 
         let try_merge (entry_a: FileTreeEntry, entry_b: FileTreeEntry) : FileTreeFolder option =
@@ -177,13 +181,13 @@ type FileTreeOperations =
                     | Some project_item_element -> project_item_element.Parent.RemoveChild(project_item_element)
                     | None -> ()
 
-                    File.Delete(delete_file.FullPath)
+                    delete_file_if_exists(delete_file.FullPath)
             | File f ->
                 match f.ProjectItemElement with
                 | Some project_item_element -> project_item_element.Parent.RemoveChild(project_item_element)
                 | None -> ()
 
-                File.Delete(f.FullPath)
+                delete_file_if_exists(f.FullPath)
 
             sibling_to_select.Parent.Children.Remove(to_delete) |> ignore
             project.Save()
