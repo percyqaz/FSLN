@@ -1,6 +1,5 @@
 namespace FSLN.Solution
 
-open System.Collections.Generic
 open System.IO
 
 type WorkspaceSolution =

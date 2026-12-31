@@ -162,8 +162,7 @@ type NormalModeCommands =
         let inline after (result: Result<FileTreeFile, string>) =
             match result with
             | Ok new_file ->
-                state.Expanded <- state.Expanded.Add(new_file.Parent.FullFolderPath)
-                nm.Selected <- Selection.File(new_file)
+                nm.SelectAfterMove(Selection.File(new_file), state)
                 state.StatusLine <- "Created file!"
             | Error reason -> state.StatusLine <- reason
 
@@ -174,13 +173,37 @@ type NormalModeCommands =
         | Selection.File file -> file.ParentProject.NewFile(File file, args) |> after
 
     [<Extension>]
+    static member SelectAfterMove(nm: NormalMode, selection: Selection, state: State) : unit =
+        let rec ensure_parents_expanded (parent: Parent) =
+            match parent with
+            | Parent.Folder folder ->
+                state.Expanded <- state.Expanded.Add(folder.FullPath)
+                ensure_parents_expanded(folder.Parent)
+            | Parent.Project project -> state.Expanded <- state.Expanded.Add(project.FullPath)
+
+        let was_expanded = state.Expanded.Contains(nm.Selected.FullPath)
+
+        match selection with
+        | Selection.Solution _ -> ()
+        | Selection.Project project ->
+            if was_expanded then
+                state.Expanded <- state.Expanded.Add(project.FullPath)
+        | Selection.Folder folder ->
+            ensure_parents_expanded(folder.Parent)
+
+            if was_expanded then
+                state.Expanded <- state.Expanded.Add(folder.FullPath)
+        | Selection.File file -> ensure_parents_expanded(file.Parent)
+
+        nm.Selected <- selection
+
+    [<Extension>]
     static member NewFolder(nm: NormalMode, state: State, args: string) : unit =
         let inline after (result: Result<FileTreeEntry, string>) =
             match result with
             | Ok select_me ->
-                state.Expanded <- state.Expanded.Add(select_me.Parent.FullFolderPath)
-                nm.Selected <- select_me.ToSelection()
-                state.StatusLine <- "Created file!"
+                nm.SelectAfterMove(select_me.ToSelection(), state)
+                state.StatusLine <- "Created folder!"
             | Error reason -> state.StatusLine <- reason
 
         match nm.Selected with
@@ -205,12 +228,7 @@ type NormalModeCommands =
     static member Rename(nm: NormalMode, state: State, args: string) : unit =
         let rename (item: FileTreeEntry) =
             match item.ParentProject.Rename(item, args) with
-            | Ok(FileTreeEntry.File file) -> nm.Selected <- Selection.File(file)
-            | Ok(FileTreeEntry.Folder folder) ->
-                if state.Expanded.Contains(item.FullPath) then
-                    state.Expanded <- state.Expanded.Add(folder.FullPath)
-
-                nm.Selected <- Selection.Folder(folder)
+            | Ok select_me -> nm.SelectAfterMove(select_me.ToSelection(), state)
             | Error reason -> state.StatusLine <- reason
 
         match nm.Selected with
@@ -221,9 +239,7 @@ type NormalModeCommands =
     [<Extension>]
     static member MoveInside(nm: NormalMode, state: State) : unit =
         let inline move (item: FileTreeEntry) =
-            let moved = item.ParentProject.MoveInside(item)
-            state.Expanded <- state.Expanded.Add(moved.Parent.FullFolderPath)
-            nm.Selected <- moved.ToSelection()
+            nm.SelectAfterMove(item.ParentProject.MoveInside(item).ToSelection(), state)
 
         match nm.Selected with
         | Selection.Solution _
@@ -232,9 +248,12 @@ type NormalModeCommands =
         | Selection.File file -> move(File file)
 
     [<Extension>]
-    static member MoveOutside(nm: NormalMode) : unit =
+    static member MoveOutside(nm: NormalMode, state: State) : unit =
+        let inline move (item: FileTreeEntry) =
+            nm.SelectAfterMove(item.ParentProject.MoveOutside(item).ToSelection(), state)
+
         match nm.Selected with
         | Selection.Solution _
         | Selection.Project _ -> ()
-        | Selection.Folder folder -> nm.Selected <- folder.ParentProject.MoveOutside(Folder folder).ToSelection()
-        | Selection.File file -> nm.Selected <- file.ParentProject.MoveOutside(File file).ToSelection()
+        | Selection.Folder folder -> move(Folder folder)
+        | Selection.File file -> move(File file)

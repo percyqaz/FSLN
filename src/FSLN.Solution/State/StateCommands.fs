@@ -167,7 +167,7 @@ type StateCommands =
     [<Extension>]
     static member MoveOutside(state: State) : unit =
         match state.Mode with
-        | Mode.Normal nm -> nm.MoveOutside()
+        | Mode.Normal nm -> nm.MoveOutside(state)
         | _ -> state.StatusLine <- "This mode is readonly."
 
     [<Extension>]

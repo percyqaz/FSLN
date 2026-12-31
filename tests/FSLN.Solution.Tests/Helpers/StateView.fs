@@ -27,7 +27,7 @@ type StateView =
 
                     lines.Add(indent + "  " + file.Name)
                 | FileTreeEntry.Folder folder ->
-                    if state.Expanded.Contains(folder.FullPath) then
+                    if state.IsExpanded(folder) then
                         if nm.Selected = Selection.Folder(folder) then
                             selected <- lines.Count
 
@@ -46,7 +46,7 @@ type StateView =
             for project in solution.Projects do
                 project.Validate()
 
-                if state.Expanded.Contains(project.FullPath) then
+                if state.IsExpanded(project) then
                     if nm.Selected = Selection.Project(project) then
                         selected <- lines.Count
 
