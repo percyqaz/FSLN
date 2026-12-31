@@ -17,5 +17,6 @@
     <Compile Include="PipeClientTests.fs" />
     <Compile Include="ShellCommandTests.fs" />
     <Compile Include="CommandBufferTests.fs" />
+    <Compile Include="ScreenBufferTests.fs" />
   </ItemGroup>
 </Project>
