@@ -39,3 +39,20 @@ type ShellExtensionsTests() =
         state.Echo("[$GITPATH]")
 
         Assert.That(state.StatusLine, Is.EqualTo("[]"))
+
+    [<Test>]
+    member _.CreateStartInfo_UsesMainPaneFolder_When_MainPaneIsFocused() : unit =
+        let nested = Directory.CreateDirectory(Path.Combine(folder, "nested")).FullName
+        let state = State.Create(folder, Keymap())
+        state.SplitPane <- Some(Pane.Create(nested, false))
+
+        Assert.That(state.CreateStartInfo("git status").WorkingDirectory, Is.EqualTo(folder))
+
+    [<Test>]
+    member _.CreateStartInfo_UsesSplitPaneFolder_When_SplitPaneIsFocused() : unit =
+        let nested = Directory.CreateDirectory(Path.Combine(folder, "nested")).FullName
+        let state = State.Create(folder, Keymap())
+        state.SplitPane <- Some(Pane.Create(nested, false))
+        state.SplitPaneFocused <- true
+
+        Assert.That(state.CreateStartInfo("git status").WorkingDirectory, Is.EqualTo(nested))

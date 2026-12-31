@@ -6,7 +6,7 @@ open System.Diagnostics
 open System.Runtime.CompilerServices
 open FSLN.Shared
 
-type private ShellExtensions =
+type ShellExtensions =
 
     [<Extension>]
     static member ApplySubstitutions(state: State, command: string) : string =
@@ -35,8 +35,14 @@ type private ShellExtensions =
             .Replace('\uFFFD', '$')
 
     [<Extension>]
-    static member DispatchShell(state: State, command: string) : unit =
+    static member CreateStartInfo(state: State, command: string) : ProcessStartInfo =
         let start_info = ShellCommand.CreateStartInfo(state.ApplySubstitutions(command))
+        start_info.WorkingDirectory <- state.ActivePane.Directory
+        start_info
+
+    [<Extension>]
+    static member DispatchShell(state: State, command: string) : unit =
+        let start_info = state.CreateStartInfo(command)
 
         Console.Write(
             AnsiCodes.LeaveSecondScreen + AnsiCodes.SaveScreen + AnsiCodes.ClearScreen + AnsiCodes.CursorToOrigin
