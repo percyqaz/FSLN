@@ -39,3 +39,10 @@ type PathTests() =
         Path.delete_empty_folders(temp_dir)
 
         Assert.That(Directory.Exists(folder), Is.True)
+
+    [<Test>]
+    member _.Normalise_ResolvesParentFolders_When_PathUsesBackslashes() : unit =
+        let result = Path.normalise(temp_dir + "/Project/..\\Outside.fs")
+
+        Assert.That(result, Is.EqualTo(Path.normalise(temp_dir + "/Outside.fs")))
+        Assert.That(result, Does.Not.Contain(".."))

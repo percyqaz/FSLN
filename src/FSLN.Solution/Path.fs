@@ -6,7 +6,7 @@ open System.IO
 module Path =
 
     let normalise (path: string) : string =
-        Uri(Path.GetFullPath(path)).LocalPath.Replace('\\', Path.AltDirectorySeparatorChar)
+        Uri(Path.GetFullPath(path.Replace('\\', '/'))).LocalPath.Replace('\\', Path.AltDirectorySeparatorChar)
 
     let get_directory_name (path: string) : string =
         Path.GetDirectoryName(path).Replace('\\', Path.AltDirectorySeparatorChar)
