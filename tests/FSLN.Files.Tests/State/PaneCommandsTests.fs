@@ -66,3 +66,26 @@ type PaneCommandsTests() =
 
         Assert.That(pane.Go(nested + "/"), Is.EqualTo(None))
         Assert.That(pane.Directory, Is.EqualTo(nested))
+
+    [<Test>]
+    member _.Rename_Works_When_OnlyCaseOfFileNameChanges() : unit =
+        File.WriteAllText(Path.Combine(folder, "readme.md"), "contents")
+        let pane = Pane.Create(folder, false)
+        pane.TrySelectByName("readme.md")
+        pane.Rename("README.md") |> ignore
+
+        let file_names = Directory.GetFiles(folder) |> Array.map Path.GetFileName
+        Assert.That(file_names, Is.EqualTo<string array>([| "README.md" |]))
+        Assert.That(File.ReadAllText(Path.Combine(folder, "README.md")), Is.EqualTo("contents"))
+        Assert.That(pane.Selected, Is.EqualTo(Some(FileSystemEntry.File("README.md"))))
+
+    [<Test>]
+    member _.Rename_KeepsBothFiles_When_NewNameIsTaken() : unit =
+        File.WriteAllText(Path.Combine(folder, "a.txt"), "a")
+        File.WriteAllText(Path.Combine(folder, "b.txt"), "b")
+        let pane = Pane.Create(folder, false)
+        pane.TrySelectByName("a.txt")
+        pane.Rename("b.txt") |> ignore
+
+        Assert.That(File.ReadAllText(Path.Combine(folder, "a.txt")), Is.EqualTo("a"))
+        Assert.That(File.ReadAllText(Path.Combine(folder, "b.txt")), Is.EqualTo("b"))

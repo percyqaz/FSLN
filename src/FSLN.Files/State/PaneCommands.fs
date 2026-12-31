@@ -151,7 +151,11 @@ type PaneCommands =
             let path = Path.Combine(pane.Directory, file)
 
             try
-                FileSystem.RenameFile(path, new_name)
+                if String.Equals(file, new_name, StringComparison.OrdinalIgnoreCase) then
+                    File.Move(path, Path.Combine(pane.Directory, new_name))
+                else
+                    FileSystem.RenameFile(path, new_name)
+
                 pane.Refresh()
                 pane.TrySelectByName(new_name)
                 Some(sprintf "Renamed '%s' -> '%s'" file new_name)
