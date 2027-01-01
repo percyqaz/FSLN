@@ -48,6 +48,9 @@ type ScreenBuffer(height: int) =
         if bottom_of_requested_view - this.Height + 1 > scroll_position then
             scroll_position <- bottom_of_requested_view - this.Height + 1
 
+        let furthest_scroll = max 0 (lines.Count + this.LinesBelow - this.Height)
+        scroll_position <- min scroll_position furthest_scroll
+
         let mutable index = scroll_position
 
         let result =
