@@ -51,7 +51,7 @@ type Config() =
 
                 expr <- split.[1].Trim()
                 ProcessExpr.Config(this.ParseProcDefinition(split.[0]))
-            elif expr.Length > 1 && Char.IsAsciiLetterUpper(expr.[0]) then
+            elif expr.Length > 0 && Char.IsAsciiLetterUpper(expr.[0]) then
                 let split = expr.Split(' ', 2)
 
                 if not(is_upper_ident(split.[0])) then
