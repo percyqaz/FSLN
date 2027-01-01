@@ -104,10 +104,10 @@ type Pane =
 
         this.Entries <-
             seq {
-                for folder in Directory.EnumerateDirectories(this.Directory) do
+                for folder in Directory.EnumerateDirectories(this.Directory) |> Seq.sortBy _.ToUpperInvariant() do
                     yield Folder(Path.GetFileName(folder))
 
-                for file in Directory.EnumerateFiles(this.Directory) do
+                for file in Directory.EnumerateFiles(this.Directory) |> Seq.sortBy _.ToUpperInvariant() do
                     yield File(Path.GetFileName(file))
             }
             |> Array.ofSeq
