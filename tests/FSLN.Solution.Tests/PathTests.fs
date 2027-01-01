@@ -8,12 +8,17 @@ open FSLN.Solution.Tests.TestProject
 [<TestFixture>]
 type PathTests() =
     let mutable temp_dir = ""
+    let mutable previous_directory = ""
 
     [<SetUp>]
-    member _.SetUp() : unit = temp_dir <- create_temp_dir()
+    member _.SetUp() : unit =
+        previous_directory <- Directory.GetCurrentDirectory()
+        temp_dir <- create_temp_dir()
 
     [<TearDown>]
-    member _.TearDown() : unit = delete_temp_dir temp_dir
+    member _.TearDown() : unit =
+        Directory.SetCurrentDirectory(previous_directory)
+        delete_temp_dir temp_dir
 
     [<Test>]
     member _.DeleteEmptyFolders_DeletesNestedEmptyFolders() : unit =
@@ -46,3 +51,26 @@ type PathTests() =
 
         Assert.That(result, Is.EqualTo(Path.normalise(temp_dir + "/Outside.fs")))
         Assert.That(result, Does.Not.Contain(".."))
+
+    [<Test>]
+    member _.WalkTreeSpecificFiletypes_PrefersEarlierFiletype_When_FolderContainsBoth() : unit =
+        File.WriteAllText(Path.Combine(temp_dir, "App.sln"), "")
+        File.WriteAllText(Path.Combine(temp_dir, "App.slnx"), "")
+        Directory.SetCurrentDirectory(temp_dir)
+
+        let slnx_first = Path.walk_tree_specific_filetypes [| ".slnx"; ".sln" |]
+        let sln_first = Path.walk_tree_specific_filetypes [| ".sln"; ".slnx" |]
+
+        Assert.That(slnx_first |> Option.map Path.GetFileName, Is.EqualTo(Some "App.slnx"))
+        Assert.That(sln_first |> Option.map Path.GetFileName, Is.EqualTo(Some "App.sln"))
+
+    [<Test>]
+    member _.WalkTreeSpecificFiletypes_PrefersNearestFolder() : unit =
+        let nested = Directory.CreateDirectory(Path.Combine(temp_dir, "nested")).FullName
+        File.WriteAllText(Path.Combine(temp_dir, "Outer.slnx"), "")
+        File.WriteAllText(Path.Combine(nested, "Inner.sln"), "")
+        Directory.SetCurrentDirectory(nested)
+
+        let result = Path.walk_tree_specific_filetypes [| ".slnx"; ".sln" |]
+
+        Assert.That(result |> Option.map Path.GetFileName, Is.EqualTo(Some "Inner.sln"))

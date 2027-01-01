@@ -26,11 +26,11 @@ module Path =
         let mutable result: string option = None
 
         while current_path <> null && result.IsNone do
-            for file in Directory.EnumerateFiles(current_path) do
-                let ext = Path.GetExtension(file).ToLower()
-
-                if Array.contains ext targets then
-                    result <- Some(Path.Combine(current_path, file))
+            result <-
+                Directory.EnumerateFiles(current_path)
+                |> Seq.filter(fun file -> Array.contains (Path.GetExtension(file).ToLower()) targets)
+                |> Seq.sortBy(fun file -> Array.IndexOf(targets, Path.GetExtension(file).ToLower()), file)
+                |> Seq.tryHead
 
             current_path <- Path.GetDirectoryName(current_path)
 
