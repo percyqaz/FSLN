@@ -44,13 +44,16 @@ type Mode =
             | None -> Normal(gm.ToNormalMode())
 
     member this.Reload(workspace: Workspace) : Mode =
+        let reloaded =
+            match this with
+            | Mode.Normal nm -> Mode.Normal(nm.Reload(workspace))
+            | Mode.Search sm -> Mode.Search(sm.Reload(workspace))
+            | Mode.Git gm -> Mode.Git(gm.Reload(workspace))
+
         for project in this.Solution.Projects do
             (project :> IDisposable).Dispose()
 
-        match this with
-        | Mode.Normal nm -> Mode.Normal(nm.Reload(workspace))
-        | Mode.Search sm -> Mode.Search(sm.Reload(workspace))
-        | Mode.Git gm -> Mode.Git(gm.Reload(workspace))
+        reloaded
 
     member this.AutoReload(workspace: Workspace) : Mode =
         if this.Solution.HasExternalChange() then this.Reload(workspace) else this
