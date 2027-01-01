@@ -1,7 +1,5 @@
 # Tools
-- Run `dotnet build` to build everything
-- Run `dotnet test` to run all tests
-- Run `defacto format` to auto-format all code before submitting for review
+- Run `dotnet test && defacto format` to build everything, run all tests and auto-format all code before submitting for review
 
 # Style
 - Do not write XML-style comments describing functions or members. Comments of intent are never necessary, and comments in code may only be used in rare situations where it clarifies what something is doing because the code itself is unintuitive.
