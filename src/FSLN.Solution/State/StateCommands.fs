@@ -71,7 +71,8 @@ type StateCommands =
             | Selection.Solution sln -> Path.GetExtension(sln.FullPath).ToLower()
 
         let editor = state.Editors.Get(filetype)
-        let cmd = if editor.Contains(" $") then editor else editor + " \"$\""
+        let has_placeholder = editor.Contains(" $") || editor.Contains(" \"$\"")
+        let cmd = if has_placeholder then editor else editor + " \"$\""
 
         match state.PipeClient with
         | Some client -> client.SendMessage("aside {" + state.ApplySubstitutions(cmd) + "}")
