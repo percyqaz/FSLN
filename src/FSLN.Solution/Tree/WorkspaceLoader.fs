@@ -179,11 +179,18 @@ type WorkspaceLoader =
                     )
                 )
 
-        match workspace.Solution with
-        | Dotnet sln -> load_dotnet_projects(sln)
-        | Virtual -> ()
+        try
+            match workspace.Solution with
+            | Dotnet sln -> load_dotnet_projects(sln)
+            | Virtual -> ()
 
-        load_virtual_projects()
+            load_virtual_projects()
+        with _ ->
+            for project in projects_list do
+                (project :> IDisposable).Dispose()
+
+            reraise()
+
         workspace.Ordering.Sort(projects_list, _.FullPath)
 
         let name, fullpath =

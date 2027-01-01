@@ -21,9 +21,6 @@ type GitMode =
             Selected = FSelection.Find(this.Selected.ToSelection(), filtered)
         }
 
-    member this.AutoReload(workspace: Workspace) : GitMode =
-        if this.Solution.Original.HasExternalChange() then this.Reload(workspace) else this
-
     member this.Update(query: string, git_status: GitStatus) : GitMode =
         if
             query = this.Query

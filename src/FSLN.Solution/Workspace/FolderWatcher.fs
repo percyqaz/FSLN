@@ -42,3 +42,6 @@ type FolderWatcher(path: string) =
         watcher.EnableRaisingEvents <- true
 
     member this.LatestChange: int64 = lock watcher (fun () -> latest_change)
+
+    interface IDisposable with
+        member this.Dispose() : unit = watcher.Dispose()

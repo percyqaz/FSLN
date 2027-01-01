@@ -17,9 +17,6 @@ type SearchMode =
         let filtered = FileNameFilter(this.Query).Apply(solution)
         { Query = this.Query; Solution = filtered; Selected = FSelection.Find(this.Selected.ToSelection(), filtered) }
 
-    member this.AutoReload(workspace: Workspace) : SearchMode =
-        if this.Solution.Original.HasExternalChange() then this.Reload(workspace) else this
-
     member this.Update(query: string) : SearchMode =
         if query = this.Query then
             this

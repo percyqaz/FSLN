@@ -18,7 +18,7 @@ type FileSystemProject =
         let project_path =
             Path.TrimEndingDirectorySeparator(Path.normalise(Path.Combine(workspace.RootPath, relative_path)))
 
-        let watcher = FolderWatcher(project_path)
+        let watcher = new FolderWatcher(project_path)
 
         {
             ProjectFilePath = Path.normalise(file)
@@ -30,7 +30,7 @@ type FileSystemProject =
 
     static member CreateFromCsproj(workspace: Workspace, file: string) : FileSystemProject =
         let project_containing_folder = Path.get_directory_name(file)
-        let watcher = FolderWatcher(project_containing_folder)
+        let watcher = new FolderWatcher(project_containing_folder)
 
         {
             ProjectFilePath = Path.normalise(file)
@@ -47,3 +47,6 @@ type FileSystemProject =
     member this.HasExternalChange() : bool =
         let ONE_SECOND_LEADWAY_FOR_THREAD = 1L
         this.Watcher.LatestChange > this.LastSeenUtc + ONE_SECOND_LEADWAY_FOR_THREAD
+
+    interface IDisposable with
+        member this.Dispose() : unit = (this.Watcher :> IDisposable).Dispose()

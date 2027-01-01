@@ -1,5 +1,7 @@
 namespace FSLN.Solution
 
+open System
+
 type ProjectGuts =
     | FileSystem of FileSystemProject
     | FSharp of FSharpProject
@@ -23,3 +25,9 @@ type ProjectGuts =
         match this with
         | FSharp fs -> fs.Save()
         | FileSystem fs -> fs.Save()
+
+    interface IDisposable with
+        member this.Dispose() : unit =
+            match this with
+            | FSharp _ -> ()
+            | FileSystem fs -> (fs :> IDisposable).Dispose()

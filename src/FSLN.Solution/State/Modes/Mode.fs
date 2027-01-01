@@ -1,5 +1,6 @@
 namespace FSLN.Solution
 
+open System
 open FSLN.Shared
 
 [<RequireQualifiedAccess>]
@@ -43,13 +44,13 @@ type Mode =
             | None -> Normal(gm.ToNormalMode())
 
     member this.Reload(workspace: Workspace) : Mode =
+        for project in this.Solution.Projects do
+            (project :> IDisposable).Dispose()
+
         match this with
         | Mode.Normal nm -> Mode.Normal(nm.Reload(workspace))
         | Mode.Search sm -> Mode.Search(sm.Reload(workspace))
         | Mode.Git gm -> Mode.Git(gm.Reload(workspace))
 
     member this.AutoReload(workspace: Workspace) : Mode =
-        match this with
-        | Mode.Normal nm -> Mode.Normal(nm.AutoReload(workspace))
-        | Mode.Search sm -> Mode.Search(sm.AutoReload(workspace))
-        | Mode.Git gm -> Mode.Git(gm.AutoReload(workspace))
+        if this.Solution.HasExternalChange() then this.Reload(workspace) else this

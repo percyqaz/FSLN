@@ -135,3 +135,6 @@ and ProjectFileTree =
                     yield folder
                     yield! folder.EnumerateSubfolders()
         }
+
+    interface IDisposable with
+        member this.Dispose() : unit = (this.Guts :> IDisposable).Dispose()
