@@ -192,7 +192,7 @@ type FileTreeOperations =
             sibling_to_select.Parent.Children.Remove(to_delete) |> ignore
             project.Save()
             Path.delete_empty_folders(project.Guts.BaseDirectory)
-            Ok(sibling_to_select)
+            Ok(merge_folders(sibling_to_select, sibling_to_select.Parent.Children))
 
     [<Extension>]
     static member Rename

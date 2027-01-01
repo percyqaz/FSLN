@@ -1286,3 +1286,30 @@ type FileTreeOperationsTests() =
 
         // Assert
         state.AssertView(expected_view)
+
+    [<Test>]
+    member _.Delete_MergesFolders() : unit =
+        // Arrange
+        let state =
+            WorkspaceBuilder("Workspace")
+                .WithFsproj(
+                    "Project",
+                    _.WithFolder("Foo", _.WithFile("A.fs")).WithFile("X.fs").WithFolder("Foo", _.WithFile("B.fs"))
+                )
+                .Load(temp_dir)
+
+        let expected_view =
+            StateViewBuilder("Workspace")
+                .WithExpandedProject(
+                    "Project",
+                    _.WithExpandedFolder("Foo", _.WithFile("A.fs").WithFile("B.fs")).Selected()
+                )
+                .Build()
+
+        // Act
+        state.ExpandAll()
+        state.Select("X.fs")
+        state.Delete()
+
+        // Assert
+        state.AssertView(expected_view)
