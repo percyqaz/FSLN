@@ -150,7 +150,9 @@ type WorkspaceLoader =
             let solution_file = SolutionFile.Parse(solution_path)
 
             for project in solution_file.ProjectsInOrder do
-                if File.Exists(project.AbsolutePath) then
+                if project.ProjectType = SolutionProjectType.SolutionFolder then
+                    ()
+                elif File.Exists(project.AbsolutePath) then
                     let ext = Path.GetExtension(project.AbsolutePath).ToLower()
 
                     match ext with
